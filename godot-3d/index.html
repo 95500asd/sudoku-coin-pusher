@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10132b"><title>星環推幣機 · Orbit Arcade 3D</title>
+<link rel="icon" href="data:,">
+<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:dark;--gold:#ffda6e;--mint:#6df9df;--muted:#b7bfdf;font:15px/1.35 system-ui,"Microsoft JhengHei",sans-serif;background:#090b1d;color:#f7f5ff}
+body{margin:0;min-height:100dvh;background:radial-gradient(ellipse at 50% 24%,#292359,transparent 63%),radial-gradient(#ffffff13 1px,transparent 1px) center /24px 24px}
+main{margin:auto;width:min(100%,480px);padding:max(7px,env(safe-area-inset-top)) 14px max(8px,env(safe-area-inset-bottom));min-height:min(100dvh,1000px);background:linear-gradient(180deg,#1d1d42 0%,#10132b 42%,#10132b 74%,#181937);display:flex;flex-direction:column;justify-content:space-evenly}
+button{border:0;font:inherit;font-weight:750;cursor:pointer;touch-action:manipulation;color:inherit;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:15px;background:#353962;min-height:44px}
+button:disabled{cursor:default}
+button:active:enabled{transform:translateY(2px)}
+[hidden]{display:none!important}
+svg{width:22px;height:22px;display:block}
+header,#hud,.track,footer{display:flex;align-items:center}
+header{gap:11px;min-height:48px}
+h1,h2,p{margin:0}h1{font-size:19px;letter-spacing:.06em}
+.logo{display:grid;place-items:center;position:relative;width:33px;height:33px;margin:0 4px;border-radius:50%;color:#fff6bb;background:linear-gradient(145deg,#ffd66c,#ec7d24);box-shadow:inset 0 0 0 3px #ffe28a,0 3px #ac501d;transform:rotate(-12deg)}
+.logo:after{content:"";position:absolute;width:45px;height:12px;border:2px solid var(--mint);border-top-color:transparent;border-radius:50%;transform:rotate(-18deg)}
+.micro{font-size:9px;letter-spacing:.22em;color:var(--mint);font-weight:800}
+.round{border-radius:50%;width:42px;min-height:42px;font-size:21px;background:#ffffff0c;box-shadow:inset 0 0 0 1px #ffffff24}
+#audio{margin-left:auto;position:relative}#audio.off:after{position:absolute;content:"";width:26px;height:2px;background:#ff879e;transform:rotate(-46deg)}
+#hud{justify-content:space-between;text-align:center;background:linear-gradient(130deg,#343762,#242747);border-radius:19px;box-shadow:inset 0 1px #ffffff23,0 4px #090b1e66;padding:8px 4px;margin-top:9px;position:relative;z-index:1}
+#hud>div{flex:1;display:grid;gap:2px;place-items:center}
+#hud .stages{flex:1.3;border-inline:1px solid #ffffff1a}
+#hud small{font-size:12px;color:var(--muted);font-weight:650}
+#hud strong{font-weight:850;font-size:24px;line-height:1.12;font-variant-numeric:tabular-nums;color:var(--gold)}
+#hud #fallen{color:var(--mint)}
+#pips{display:flex;gap:6px;height:26px;align-items:center}
+#pips i{height:9px;width:18px;border-radius:4px;background:#11152d;box-shadow:inset 0 1px 2px #050519}
+#pips i.on{background:var(--mint);box-shadow:0 0 8px #60ffe56b}
+.stage{width:min(100%,max(280px,calc(100dvh - 410px)));aspect-ratio:1;align-self:center;position:relative;isolation:isolate;margin:0 auto}
+canvas,#aim,#fx,#loading{position:absolute;inset:0;width:100%!important;height:100%!important;outline:none}
+#aim{touch-action:pan-y;cursor:crosshair}
+#fx{pointer-events:none;overflow:hidden}
+#badge{position:absolute;left:50%;transform:translateX(-50%);bottom:6%;border-radius:12px;background:#ad205a;color:white;border:1px solid #ff90aa;padding:2px 12px;font-weight:800;font-size:12px;pointer-events:none}
+#loading{background:#10132b;display:flex;align-items:center;justify-content:center;gap:17px;flex-direction:column;text-align:center;padding:25px;color:#efedff}
+#progress{accent-color:var(--mint);height:9px}
+#strip{min-height:30px;display:grid;place-items:center;font-weight:650;color:#d6d8fb;font-size:14px;text-align:center}
+#strip.hit{color:var(--gold)}
+#bonuses{display:flex;gap:8px;justify-content:center;font-size:12px;font-weight:700;color:var(--mint)}
+#bonuses:not(:empty){padding-bottom:4px}
+#types{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:6px}
+.chip{--light:#ffde76;--base:#da7416;--ink:#fff4b7;min-width:0;min-height:61px;padding:4px 2px;gap:7px;text-align:left;background:#292b50;box-shadow:inset 0 1px 0 #ffffff29,0 3px #0a0d22}
+.chip[data-id="1"]{--light:#60efff;--base:#1178c4;--ink:#bffffe}
+.chip[data-id="2"]{--light:#ff927a;--base:#d32d63;--ink:#ffeaca}
+.chip[aria-pressed=true]{background:color-mix(in srgb,var(--light) 13%,#232240);box-shadow:inset 0 0 0 2px var(--light),0 3px #0a0d22;color:var(--light)}
+.chip i,.sigil{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:linear-gradient(150deg,var(--light),var(--base) 75%);color:var(--ink);box-shadow:inset 0 0 0 2px var(--light),inset 0 0 0 4px var(--base),0 3px var(--base);transform:rotate(-12deg)}
+.chip svg{width:18px;height:18px}
+.chip small{display:block;color:#d2d0ec;margin-top:1px;font-size:12px}
+.chip.empty{opacity:.5}
+.track{gap:12px;color:#aaaed2;font-size:12px;font-weight:bold;padding:1px 6px;min-height:49px}
+input{appearance:none;background:transparent;flex:1;margin:0;height:44px;touch-action:none}
+input::-webkit-slider-runnable-track{height:8px;background:linear-gradient(90deg,#444978,#7277c1,#444978);border-radius:8px}
+input::-webkit-slider-thumb{appearance:none;margin-top:-8px;border-radius:15px;background:#6bfce0;box-shadow:0 2px 0 #15a697,0 0 9px #63ffdf6b,inset 0 2px 1px #ffffffbf;width:36px;height:24px}
+input::-moz-range-track{height:8px;background:#545884}
+input::-moz-range-thumb{width:36px;height:24px;border-radius:15px;background:var(--mint)}
+#shoot,.primary{width:100%;color:#481f0d;min-height:57px;background:linear-gradient(#ffe77f,#ffae42);box-shadow:inset 0 2px #fff4b9,0 5px #be5624,0 9px 20px #0406247d;font-size:19px;letter-spacing:.05em}
+#shoot:disabled{background:#37395b;box-shadow:0 4px #0a0c24;color:#d5d6f3}
+footer{justify-content:space-between;color:#adafd4;font-weight:500;font-size:12px;margin-top:15px}
+dialog{width:min(94%,410px);max-height:93dvh;border-radius:26px;padding:20px;border:1px solid #6761ac;background:linear-gradient(#363368,#181a37);color:#fff;text-align:center;box-shadow:0 18px 70px #030317cc}
+dialog::backdrop{background:#070822bd;backdrop-filter:blur(5px)}
+dialog h2{font-size:23px;margin:6px 0}
+dialog p{font-size:14px;color:#ced1f1;margin:9px 0 15px}
+dialog button{width:100%;margin-top:12px;min-height:48px}
+dialog .option{justify-content:flex-start;text-align:left;padding:14px 12px;gap:13px;box-shadow:inset 0 0 0 1px #b1b6ff4d;background:#46477c}
+.option small{display:block;color:#e1e4ff;font-size:13px;margin-top:4px;font-weight:500}
+.sigil{flex:none;transform:none;color:#1b1640;background:var(--gold);box-shadow:none;font-size:20px}
+.option:nth-of-type(2) .sigil{background:var(--mint)}
+.option:nth-of-type(3) .sigil{background:#ff98b0}
+.instructions{text-align:left;line-height:1.6}
+.float{position:absolute;font-size:22px;color:#ffdf60;font-weight:900;white-space:nowrap;text-shadow:1px 2px 3px #1e0f30,-1px -1px 1px #241035;animation:up 1.15s ease-out forwards}
+@keyframes up{from{transform:translate(-50%,0) scale(.8)}25%{transform:translate(-50%,-28px) scale(1.15)}75%{opacity:1}to{opacity:0;transform:translate(-50%,-64px)}}
+@media(max-height:750px){.stage{width:min(100%,max(245px,calc(100dvh - 361px)))}header{min-height:41px}#hud{padding:5px;margin-top:4px}.track{min-height:43px}#shoot{min-height:49px}.chip{min-height:52px}footer{margin-top:10px}#strip{min-height:24px;font-size:13px}#types{margin-top:3px}}
+@media(max-width:365px){main{padding-inline:8px}.chip{font-size:13px;gap:5px}.chip i{width:28px;height:28px}#pips i{width:14px}}
+@media(prefers-reduced-motion:reduce){.float{animation:none}}
+nav{display:flex;align-items:center;background:#090e23;border-radius:15px;gap:3px;padding:4px;margin:8px 0 0}
+nav button{min-height:38px;background:none;color:#bbbce1;flex:1;white-space:nowrap;border-radius:11px;font-size:14px}
+nav button[aria-selected=true]{background:#474285;color:#fff;box-shadow:inset 0 1px #9387fe}
+nav span{color:var(--mint);font-size:13px;font-weight:bold;padding:0 10px}
+.away{position:fixed;left:-4000px;width:350px;pointer-events:none}
+#puzzle{text-align:center;padding:10px 0 0}
+#grid,#keys{display:grid;grid-template-columns:repeat(6,1fr);gap:1px}
+#grid{border:2px solid #9488df;background:#716caa;overflow:hidden;border-radius:16px;margin:auto;aspect-ratio:1;width:min(100%,max(244px,calc(100dvh - 450px)));grid-template-rows:repeat(6,1fr)}
+#grid button{min-height:0;border-radius:0;font-size:clamp(19px,3.1dvh,26px);padding:0;color:#231b44;background:#f7f5ff;opacity:1}
+#grid button:nth-child(6n+4){border-left:2px solid #4d3c89}
+#grid button:nth-child(n+13):nth-child(-n+18),#grid button:nth-child(n+25):nth-child(-n+30){border-top:2px solid #4d3c89}
+#grid button.blank{background:#d5ccff}
+#grid .blank:after{content:"";width:6px;height:6px;border-radius:50%;background:#8268d8}
+#grid button.active{background:var(--mint)}
+#grid button.solved{background:#c5fff6;color:#036565}
+#keys,.aids{gap:7px}
+.aids{display:flex;margin:10px 0}
+.aids button{flex:1;color:#d0cdff}
+#keys button{background:#5750a6;font-size:21px}
+#keys button:disabled,.aids button:disabled{opacity:.64}
+#hint,#gain{font-size:14px;min-height:31px;padding:5px 0}
+#gain{color:var(--mint);font-weight:bold}
+#back{margin-top:8px}
+#pane a{color:#a3dbff;font-size:12px;display:block;margin-top:16px}
+.stage{width:min(100%,max(249px,calc(100dvh - 439px)))}
+#enginePanel{display:flex;justify-content:center}
+@media(max-height:750px){.stage{width:min(100%,max(224px,calc(100dvh - 391px)))}#grid{width:min(100%,max(210px,calc(100dvh - 404px)))}#puzzle{padding-top:0}#back{min-height:46px}nav{margin-top:4px}nav button{min-height:34px}}
+</style></head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+<symbol id="star" viewBox="0 0 24 24"><path fill="currentColor" d="M12 1 15.4 8.1 23.3 9.1 17.5 14.7 19.1 22.5 12 18.7 4.9 22.5 6.5 14.7.7 9.1 8.6 8.1Z"/></symbol>
+<symbol id="mag" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="5" d="M5 3v10a7 7 0 0 0 14 0V3"/><path stroke="white" stroke-width="5" d="M5 2v4m14-4v4"/></symbol>
+<symbol id="burst" viewBox="0 0 24 24"><path fill="currentColor" d="m12 0 2 7 7-4-4 7 7 2-7 2 4 7-7-4-2 7-2-7-7 4 4-7-7-2 7-2-4-7 7 4Z"/></symbol>
+<symbol id="target" viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="2" fill="none"><circle cx="12" cy="12" r="8"/><path d="M12 0v7m0 10v7M0 12h7m10 0h7"/></g></symbol>
+<symbol id="sound" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path d="M16 8q4 4 0 8M19 4q8 8 0 16"/></g></symbol>
+</svg>
+<main>
+<header><div class="logo"><svg><use href="#star"/></svg></div><div><h1>星環推幣機</h1><div class="micro">ORBIT ARCADE</div></div>
+<button class="round" id="audio" aria-label="開關音效"><svg><use href="#sound"/></svg></button><button class="round" id="help" aria-label="玩法和設定">?</button></header>
+<section id="hud">
+ <div><small>本局得分</small><strong id="score">0</strong></div>
+ <div class="stages"><small id="round">第 1／3 輪</small><div id="pips"></div></div>
+ <div><small>累計掉幣</small><strong id="fallen">0</strong></div>
+</section>
+<nav><button id="pushTab" aria-selected="true">推幣台</button><button id="boardTab" disabled>數獨 0/12</button><span id="available">可投 1 次</span></nav>
+<div id="enginePanel"><section class="stage" id="stage">
+ <canvas id="canvas" width="680" height="680" tabindex="-1" aria-label="3D 推幣機"></canvas>
+ <div class="aim" id="aim" aria-label="左右拖曳瞄準"></div>
+ <div id="fx" aria-hidden="true"></div>
+ <div id="badge">熱區 ×1.5</div>
+ <div id="loading"><div class="logo"><svg><use href="#star"/></svg></div><b id="loadText">正在載入 3D 機台</b><progress id="progress" max="1"></progress><button id="retry" hidden>重新載入</button></div>
+</section>
+</div>
+<section id="puzzle" hidden><div id="gain"></div><div id="grid" aria-label="6 乘 6 數獨"></div><div id="hint" role="status"></div><div id="keys"></div><div class="aids"><button id="one">✧ 幫我填一格</button><button id="auto">自動填完 »</button></div><button class="primary" id="back">回推幣台</button></section>
+<section class="controls"><div id="machineControls">
+ <div id="strip" role="status">拖曳瞄準，選擇硬幣後按投入</div>
+ <div id="bonuses"></div>
+ <div id="types">
+ <button class="chip" data-id="0"><i><svg><use href="#star"/></svg></i><span>金幣<small>基本幣</small></span></button>
+ <button class="chip" data-id="1"><i><svg><use href="#mag"/></svg></i><span>磁力幣<small id="num1"></small></span></button>
+ <button class="chip" data-id="2"><i><svg><use href="#burst"/></svg></i><span>爆破幣<small id="num2"></small></span></button>
+ </div>
+ <label class="track"><span>左</span><input id="slider" type="range" min="-345" max="345" value="0" aria-label="投幣位置"><span>右</span></label>
+ <button id="shoot" disabled><svg><use href="#target"/></svg><b>機台準備中</b></button>
+ </div><footer><span id="save">獨立試玩版</span><span id="best">最高分 0</span></footer>
+</section>
+</main>
+<dialog id="sheet"><div id="pane"></div></dialog>
+<script src="index.js"></script><script>'use strict';
+const $=id=>document.getElementById(id);
+const sets=[
+ ['534060006304010605465203050026642531','534162126354213645465213351426642531'],
+ ['004630356021502310163050625040401062','214635356421542316163254625143431562']
+];
+sets.push(sets[0].map(s=>Array.from(s,c=>c==='0'?'0':String(7-Number(c))).reverse().join('')));
+let selected=-1,puzzling=false;
+const puzzle=()=>sets[run.round-1];
+function filled(){
+ return run.grid.split('').filter(c=>c!=='0').length-24;
+}
+function credits(){return Math.max(0,1+Math.floor(filled()/4)-run.shots)}
+function tabs(){
+ $('boardTab').textContent='數獨 '+filled()+'/12';
+ $('available').textContent='可投 '+credits()+' 次';
+ $('boardTab').disabled=busy||run.done||!!run.choices.length||stale;
+ $('pushTab').setAttribute('aria-selected',String(!puzzling));
+ $('boardTab').setAttribute('aria-selected',String(puzzling));
+}
+function pagePuzzle(show){
+ if(show&&(busy||run.done||run.choices.length||stale))return;
+ puzzling=show;
+ $('puzzle').hidden=!show;
+ $('enginePanel').classList.toggle('away',show);
+ $('machineControls').hidden=show;
+ tabs();
+ if(show)board();else if(!busy)tell(credits()?'可投 '+credits()+' 次 ・ 選幣後按投入':'填對 4 格可再投 1 次');
+}
+$('boardTab').onclick=()=>pagePuzzle(true);
+$('pushTab').onclick=$('back').onclick=()=>pagePuzzle(false);
+function board(note=''){
+ const n=filled();
+ $('hint').textContent=note||(n===12?'本盤完成！回機台投入剩下的硬幣。':selected>=0?'選擇一個數字填進亮色格。':'點空格填 1～6，也能按「自動填完」。');
+ $('gain').textContent=n===12?'本輪已獲得全部 4 次投幣':'再填 '+(4-n%4)+' 格，增加 1 次投幣';
+ $('grid').replaceChildren();
+ for(let i=0;i<36;i++){
+  const b=document.createElement('button'),v=run.grid[i];
+  const isGiven=puzzle()[0][i]!=='0';
+  b.textContent=v==='0'?'':v;
+  b.setAttribute('aria-label','第 '+(1+Math.floor(i/6))+' 行，第 '+(1+i%6)+' 欄 '+(v==='0'?'空格':v));
+  b.disabled=v!=='0';
+  b.className=(isGiven?'given':v==='0'?'blank':'solved')+(selected===i?' active':'');
+  b.onclick=()=>{selected=i;board()};$('grid').append(b);
+ }
+ $('keys').querySelectorAll('button').forEach(b=>b.disabled=selected<0);
+ $('one').disabled=$('auto').disabled=n===12;
+ $('back').textContent='回推幣台 ・ 可投 '+credits()+' 次';
+}
+function typeNumber(v){
+ if(!puzzling||stale||selected<0||run.grid[selected]!=='0')return;
+ if(puzzle()[1][selected]!==String(v)){board('這格不能填 '+v+'，換一個試試。');sound(180);return}
+ const i=selected;selected=-1;run.grid=run.grid.slice(0,i)+v+run.grid.slice(i+1);
+ const n=filled();sound(n%4?660:1100);
+ save();refresh();board(n===12?'全盤完成！回機台試試特殊幣。':n%4?'答對了！選下一格。':'答對 4 格，投幣次數 +1！');
+}
+for(let n=1;n<=6;n++){
+ const b=document.createElement('button');b.textContent=n;b.onclick=()=>typeNumber(n);$('keys').append(b);
+}
+$('one').onclick=()=>{
+ if(selected<0)selected=run.grid.indexOf('0');
+ if(selected>=0)typeNumber(puzzle()[1][selected]);
+};
+$('auto').onclick=()=>{
+ if(stale)return;
+ run.grid=puzzle()[1];selected=-1;sound(990);save();refresh();board('本盤完成！投幣次數已補齊。');
+};
+document.addEventListener('keydown',e=>{if(puzzling&&!sheet.open&&/^[1-6]$/.test(e.key))typeNumber(e.key)});
+'use strict';
+const KEY='orbit-arcade:godot-v1';
+const types=['金幣','磁力幣','爆破幣'];
+const perks={
+ field:['◎','引力場','磁力與爆破的作用半徑增加 38%。'],
+ reach:['⇣','加長推板','推板多前進四分之一枚幣的距離。'],
+ chain:['★','連鎖獎勵','同次投入從第 3 枚掉幣起，每枚多 10 分。'],
+ hot:['♦','熾熱核心','粉紅熱區的掉幣從 15 分提升至 30 分。'],
+ spark:['✦','特技加成','投特殊幣的這一回合，每枚掉幣多 5 分。'],
+ forge:['⊕','雙倍補給','每輪開始額外補一枚磁力幣和一枚爆破幣。']
+};
+function fresh(){return {grid:sets[0][0],score:0,fallen:0,round:1,shots:0,ammo:[0,1,1],cards:[],choices:[],deck:[],done:false}}
+let run=fresh(),best=0,muted=false,kind=0,busy=true,send,audio,seq=0,impact=0,affected=0,chosen=0,lastRaw=null,stale=false,working=true;
+try{
+ lastRaw=localStorage.getItem(KEY);
+ if(lastRaw){
+  const v=JSON.parse(lastRaw);
+  if(v?.deck?.length&&sets[v.round-1]&&v.grid?.length===36&&v.deck.length<=80&&v.deck.every(a=>Array.isArray(a)&&a.length===8&&a.every(Number.isFinite))&&v.choices.concat(v.cards).every(k=>Object.hasOwn(perks,k)))run=v;
+ }
+ best=Number(localStorage.getItem(KEY+'-best'))||0;
+ muted=localStorage.getItem(KEY+'-muted')==='1';
+}catch{working=false}
+const resumed=!!run.deck.length;
+addEventListener('storage',e=>{if(e.key===KEY&&e.newValue!==lastRaw){stale=true;$('save').textContent='另一分頁已更新，請重載';refresh()}});
+function save(){
+ if(stale)return;
+ try{
+  if(!working||localStorage.getItem(KEY)!==lastRaw)throw Error();
+  const data=JSON.stringify(run);localStorage.setItem(KEY,data);lastRaw=data;
+  best=Math.max(best,run.score);localStorage.setItem(KEY+'-best',best);
+  $('save').textContent='✓ 本機已存檔';
+ }catch{$('save').textContent='無法儲存進度'}
+}
+function sound(f=550,d=.17,g=.04){
+ if(muted||document.hidden)return;
+ try{
+  audio??=new(window.AudioContext||window.webkitAudioContext)();
+  if(audio.state==='suspended')audio.resume().catch(()=>{});
+  const start=seq=Math.max(audio.currentTime,Math.min(audio.currentTime+.32,seq+.047));
+  for(const m of [1,2.04]){
+   const osc=audio.createOscillator(),gain=audio.createGain();
+   osc.frequency.value=f*m;gain.gain.setValueAtTime(.00001,start);
+   gain.gain.exponentialRampToValueAtTime(g/m,start+.006);
+   gain.gain.exponentialRampToValueAtTime(.00001,start+d);
+   osc.connect(gain).connect(audio.destination);osc.start(start);osc.stop(start+d+.01);
+  }
+ }catch{}
+}
+function tell(t,glow=false){$('strip').textContent=t;$('strip').classList.toggle('hit',glow)}
+const low=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4;
+let size=Math.round(Math.min(low?510:800,Math.max(440,$('stage').clientWidth*Math.min(devicePixelRatio||1,2))));
+$('canvas').width=size;$('canvas').height=size;
+function cmd(action){
+ if(send)send(JSON.stringify({action,x:Number($('slider').value)/100,kind,low,deck:action==='start'?run.deck:undefined,buffs:run.cards}));
+}
+function refresh(){
+ tabs();
+ $('round').textContent='第 '+run.round+'／3 輪';
+ $('pips').innerHTML=[1,2,3,4].map(i=>'<i class="'+(i<=run.shots?'on':'')+'"></i>').join('');
+ $('score').textContent=run.score;$('fallen').textContent=run.fallen;
+ $('badge').textContent=run.cards.includes('hot')?'熱區 ×3':'熱區 ×1.5';
+ $('best').textContent='最高分 '+Math.max(best,run.score);
+ $('audio').classList.toggle('off',muted);$('audio').setAttribute('aria-pressed',String(!muted));
+ $('bonuses').textContent=run.cards.map(k=>perks[k][0]+' '+perks[k][1]).join('　');
+ for(const b of document.querySelectorAll('.chip')){
+  const i=+b.dataset.id;
+  if(i)$('num'+i).textContent='× '+run.ammo[i];
+  b.setAttribute('aria-pressed',String(i===kind));
+  b.classList.toggle('empty',!!i&&!run.ammo[i]);
+  b.disabled=busy||stale||!!run.choices.length||run.done;
+ }
+ $('slider').disabled=busy||stale;
+ $('shoot').disabled=busy||stale;
+ $('shoot').querySelector('b').textContent=stale?'請重載頁面':!send?'機台準備中':busy?'推幣中…':run.done?'查看結算':run.choices.length?'選擇升級':!credits()?'解數獨拿投幣次數':'投入'+types[kind];
+}
+function shoot(){
+ if(busy||stale||$('sheet').open)return;
+ if(run.done||run.choices.length)return modal();
+ if(!credits())return pagePuzzle(true);
+ if(kind&&!run.ammo[kind])return;
+ busy=true;affected=0;chosen=kind;impact=0;
+ if(kind)run.ammo[kind]--;
+ run.shots++;sound(620);tell(types[kind]+'落台中…');
+ $('save').textContent='結算後自動儲存';refresh();cmd('drop');
+}
+function choose(i){
+ if(busy||run.done||run.choices.length)return;
+ if(i&&!run.ammo[i]){tell('本輪已用完，下輪會補充');return}
+ kind=i;refresh();cmd('aim');sound(440+i*100,.11,.025);
+ tell(['拖曳台面或滑桿瞄準，再按投入','磁力幣會吸攏附近的硬幣','爆破幣會把附近的硬幣彈開'][i]);
+}
+document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>choose(+b.dataset.id));
+$('shoot').onclick=shoot;$('slider').oninput=()=>cmd('aim');
+$('retry').onclick=()=>location.reload();
+$('audio').onclick=()=>{muted=!muted;try{localStorage.setItem(KEY+'-muted',muted?'1':'0')}catch{}sound();refresh()};
+function aim(e){
+ if(busy||run.done||run.choices.length)return;
+ const box=$('aim').getBoundingClientRect();
+ $('slider').value=Math.round(((e.clientX-box.left)/box.width-.5)*1040);
+ cmd('aim');
+}
+$('aim').onpointerdown=e=>{if(e.isPrimary){$('aim').setPointerCapture(e.pointerId);aim(e)}};
+$('aim').onpointermove=e=>{if($('aim').hasPointerCapture(e.pointerId))aim(e)};
+function offer(){
+ const keys=Object.keys(perks).filter(k=>!run.cards.includes(k)),choices=[];
+ while(choices.length<3)choices.push(keys.splice(Math.floor(Math.random()*keys.length),1)[0]);
+ return choices;
+}
+const sheet=$('sheet'),pane=$('pane');
+function openSheet(html){pane.innerHTML=html;if(!sheet.open)sheet.showModal()}
+function restart(){
+ if(stale)return location.reload();
+ run=fresh();kind=0;busy=true;selected=-1;pagePuzzle(false);$('slider').value=0;
+ sheet.close();$('fx').replaceChildren();tell('正在放置硬幣…');refresh();cmd('start');
+}
+function modal(){
+ if(run.done){
+  openSheet('<div class="micro">ORBIT ARCADE</div><h2>三輪完成！</h2><p>共掉 '+run.fallen+' 枚，獲得 '+run.score+' 分</p><p>'+run.cards.map(k=>perks[k][1]).join(' ＋ ')+'</p><button class="primary" id="again">再玩一局</button><button id="close">看看台面</button>');
+  $('again').onclick=restart;$('close').onclick=()=>sheet.close();return;
+ }
+ if(!run.choices.length)return;
+ openSheet('<div class="micro">ROUND 0'+run.round+' CLEAR</div><h2>選一項升級</h2><p>保留台面和分數，效果持續至本局結束。<br>下一輪各補 1 枚磁力幣和爆破幣。</p>'+run.choices.map(k=>'<button class="option" data-perk="'+k+'"><i class="sigil">'+perks[k][0]+'</i><span>'+perks[k][1]+'<small>'+perks[k][2]+'</small></span></button>').join(''));
+ pane.querySelectorAll('.option').forEach(b=>b.onclick=()=>{
+  const k=b.dataset.perk;if(stale||!run.choices.includes(k))return;
+  run.cards.push(k);run.choices=[];run.round++;run.shots=0;kind=0;run.grid=puzzle()[0];selected=-1;
+  for(const i of [1,2])run.ammo[i]+=run.cards.includes('forge')?2:1;
+  sheet.close();sound(990,.34);save();refresh();cmd('aim');tell('第 '+run.round+' 輪 ・ '+perks[k][1]+' 已生效',true);
+ });
+}
+$('help').onclick=()=>{
+ const effects=run.cards.map(k=>'<p><b>'+perks[k][1]+'</b>　'+perks[k][2]+'</p>').join('');
+ openSheet('<h2>怎麼玩？</h2><div class="instructions"><p>左右拖曳機台或滑桿瞄準，選一種硬幣，再按投入。掉幣得 10 分，粉紅熱區得 15 分。</p><p>每輪先送 1 次，數獨每填對 4 格再投 1 次，最多 4 次。每行、每列和每個 2 行 × 3 欄的粗框都要各有 1 到 6。試玩可按「自動填完」。</p><p>共 3 輪，每輪換一盤數獨。磁力幣聚攏硬幣，爆破幣把它們彈開。特殊幣可累積到下一輪。</p>'+effects+'<p>每次結算和選卡後自動存檔。中途離開會回到投幣前。存檔與原版數獨分開。</p></div><button class="primary" id="close">繼續玩</button><button id="reset">重新開始</button><a href="https://godotengine.org/license/" target="_blank" rel="noopener">Godot Engine · MIT License</a>');
+ $('close').onclick=()=>sheet.close();$('reset').disabled=busy;
+ $('reset').onclick=()=>{openSheet('<h2>重新開始這一局？</h2><p>會清除這局 3D 進度，保留最高分。</p><button id="confirm">重新開始</button><button class="primary" id="cancel">取消</button>');$('cancel').onclick=()=>sheet.close();$('confirm').onclick=restart};
+};
+function float(x,pts,hot,n){
+ const el=document.createElement('div');el.className='float';el.textContent='+'+pts;
+ el.style.left=Math.max(9,Math.min(91,50+x*10))+'%';el.style.bottom=15+(n%3)*5+'%';
+ if(hot)el.style.color='#ff98ba';$('fx').append(el);setTimeout(()=>el.remove(),1200);
+}
+window.StarArcade={
+ connectGame(fn){send=fn;setTimeout(()=>cmd('start'),0)},
+ event(name,payload){
+  const v=JSON.parse(payload);
+  if(name==='ready'){
+   const initial=!$('loading').hidden;
+   $('loading').hidden=true;
+   if(initial)tell(resumed?'已恢復上次的台面與升級':'先投 1 枚，數獨每填對 4 格再投 1 枚');
+   run.deck=v;busy=false;kind=0;
+   if(!initial&&!credits()&&run.shots<4)setTimeout(()=>{if(!busy&&!puzzling&&!credits())tell('點「數獨」填 4 格，或按自動填完')},3200);
+   if(run.shots>=4&&!run.done&&!run.choices.length){
+    if(run.round===3)run.done=true;else run.choices=offer();
+   }
+   save();refresh();
+   setTimeout(()=>{cmd('aim');if(run.done||run.choices.length)modal()},initial?0:400);
+  }
+  if(name==='pulse'){sound(v===1?996:138,.38,.075);tell(v===1?'磁力啟動 ・ 聚攏中':'爆破啟動 ・ 衝擊波',true)}
+  if(name==='effect'){affected=v;tell((chosen===1?'磁力吸引':'爆破衝擊')+' ・ 影響 '+v+' 枚',true)}
+  if(name==='fall'){
+   const [x,pts,hot,n]=v;run.score+=pts;run.fallen++;impact+=pts;
+   sound(hot?1320:790+Math.min(n,7)*59);float(x,pts,hot,n);
+   if(n===1&&navigator.vibrate&& !muted)try{navigator.vibrate(16)}catch{}
+   tell('掉落 '+n+' 枚 ・ +'+impact+' 分',true);refresh();
+  }
+  if(name==='settled'){
+   const [n,total,count]=v;
+   tell((chosen?types[chosen]+'影響 '+count+' 枚 ・ ':'')+'掉落 '+n+' 枚　+'+total+' 分',n>0);
+  }
+ }
+};
+function fail(err){
+ console.error(err);$('loading').hidden=false;$('progress').hidden=true;$('retry').hidden=false;
+ $('loadText').textContent='機台載入失敗。請使用支援 WebGL 2 的 Chrome 或 Safari，並確認網路連線。';
+}
+refresh();
+try{
+ const engine=new Engine({canvas:$('canvas'),canvasResizePolicy:0,executable:'index',focusCanvas:false,fileSizes:{'index.wasm':32012415,'index.pck':20012}});
+ if(Engine.getMissingFeatures({threads:false}).length)throw Error('WebGL 2 or WebAssembly not available');
+ engine.startGame({onProgress:(n,t)=>{if(t>0){$('progress').value=n/t;$('loadText').textContent=n>=t?'正在啟動機台…':'載入機台 '+Math.round(100*n/t)+'%'}}}).catch(fail);
+}catch(err){fail(err)}</script>
+</body></html>
