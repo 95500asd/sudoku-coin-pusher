@@ -130,6 +130,46 @@ dialog b{color:#5939a9}
  .chip{font-size:12px;padding:0 4px}
 }
 
+#vScore{display:inline-block}
+.stats{gap:7px;justify-content:space-between}
+#pill{margin-left:0;font-size:11px}
+#turn,#bonus{font-weight:700;color:#ffe59a}
+.cv-wrap{min-height:163px;margin:3px 0 0}
+.meter,.options{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.meter{font-size:12px;min-height:33px;color:#8cffe9;padding-left:3px;font-weight:bold}
+#zoom{color:#e0ddff;font-size:12px;min-height:32px;background:transparent;padding:0 6px;text-decoration:underline;text-underline-offset:3px}
+#win{position:absolute;top:10%;left:50%;transform:translateX(-50%);padding:6px 14px;border-radius:20px;background:#190f39ed;color:#fff0a3;box-shadow:0 0 0 1px #ffdb77;pointer-events:none;white-space:nowrap;font-weight:bold;font-size:15px}
+.options{justify-content:flex-start;gap:14px}
+.options label{background:#ddd7ff;padding:10px 14px;border-radius:14px;font-weight:600;accent-color:#6740ce}
+.board{width:min(100%,33dvh,330px)}
+.app{gap:7px}
+#boardCard{padding-top:7px}
+#boardMessage{min-height:26px;padding:4px 0}
+.app.big .machine{flex:none}
+.app.big .cv-wrap{flex:none;height:min(70vw,310px)}
+@media(max-height:790px){.board{width:min(100%,32dvh);min-width:216px}.cv-wrap{min-height:138px}}
+@media(max-height:700px){.cv-wrap{min-height:125px}.board{min-width:210px}.meter{min-height:29px}#zoom{min-height:29px}}
+@media(max-width:370px){#bonus,.meter,#turn,#pill{font-size:11px}.stats{gap:4px}.chip{font-size:11px}.chips{max-width:145px}#currentUpgrade{font-size:11px}.heading{gap:4px}progress{width:18%}}
+
+@media(max-height:735px) {
+ .app{gap:6px;padding-bottom:max(7px,env(safe-area-inset-bottom))}
+ header{min-height:35px} #help{height:35px;width:35px}
+ .stats{min-height:25px} .chip{min-height:30px}
+ #boardCard{padding-top:5px;padding-bottom:8px}
+ .heading{margin-bottom:4px}
+ .meter,#zoom{min-height:27px}
+ .cv-wrap{min-height:118px}
+}
+@media(max-height:650px) {
+ .app{gap:5px}
+ .board{width:32dvh;min-width:195px}
+ .cv-wrap{min-height:108px}
+ .port,.ink,.key{min-height:41px}
+ .heading{margin-bottom:2px}
+ .machine{padding-top:2px}
+ #boardMessage{min-height:22px;padding:3px 0}
+}
+
 </style>
 </head>
 <body>
@@ -143,12 +183,13 @@ dialog b{color:#5939a9}
   <section class="machine" aria-label="推幣台">
     <div class="stats">
       <span class="score">★ <b id="vScore">0</b> 分</span>
-      <span>台面 <b id="vTable"></b></span>
-      <span id="turn"></span>
+      <span hidden>台面 <b id="vTable"></b></span>
+      <span id="turn" role="status"></span>
       <div id="chips" class="chips hide"></div>
       <span id="pill" role="status"></span>
     </div>
-    <div class="cv-wrap"><canvas id="cv" aria-label="推幣台，可左右拖曳瞄準後放開投幣"></canvas></div>
+    <div class="cv-wrap"><canvas id="cv" aria-label="推幣台，可左右拖曳瞄準後放開投幣"></canvas><div role="status" id="win" hidden></div></div>
+    <div class="meter"><span id="rebate"></span><span id="bonus"></span><button id="zoom" aria-pressed="false">放大機台</button></div>
     <div class="ports" id="ports"></div>
 
     <span id="msg" class="sr" aria-live="polite"></span>
@@ -175,7 +216,9 @@ dialog b{color:#5939a9}
   </section>
   <dialog id="guide" aria-labelledby="guideTitle">
     <h3 id="guideTitle">怎麼玩？</h3>
-    <p><b>① 先試著投幣</b><br>選左、中、右口，再按「投入」。推下硬幣就得分，落在亮色區還有加分。</p>
+    <p><b>① 先試著投幣</b><br>選左、中、右口，再按「投入」。推下硬幣就得分，落在亮色區還有加分。普通幣也能在台面左右拖曳瞄準，滑到顯示「疊投」再放開，硬幣就會落得更遠，有機會疊上幣堆。</p>
+    <p>一般掉幣得 1 分，熱區得 1.5 分。每掉 5 枚會補 1 枚到庫存最少的投幣口。全滿時先暫存，投出普通幣後再補。</p>
+    <div class="options"><label><input type="checkbox" checked id="sound"> 音效</label><label><input type="checkbox" checked id="buzz"> 震動</label></div>
     <p><b>② 填數字賺幣</b><br>點空格再按數字。每一橫排、直排和粗框內的 2 行 × 3 欄都要有 1 到 6，各出現一次。卡住就按「幫我填一格」。</p>
     <p><b>③ 選升級，再玩一盤</b><br>每兩欄對應一個投幣口，填對兩格得一枚，最多存三枚。第一盤完成後三選一，台面、庫存與分數都保留。</p>
     <p id="saveTip"></p>
@@ -221,7 +264,7 @@ dialog b{color:#5939a9}
     // 台面（俯視邏輯座標；y=0 為後方推板側，y=H 為前緣掉幣處）
     W: 300,
     H: 228,
-    coinR: 14,
+    coinR: 14, coinHeight: 6, gravity: 980,
 
     // 固定步長
     step: 1 / 60,
@@ -230,7 +273,7 @@ dialog b{color:#5939a9}
 
     // 推板（一次一個完整來回，不排隊）
     pusherMin: 50,
-    pusherTravel: 80,
+    pusherTravel: 84,
     pusherPeriod: 2.4,
 
     // 摩擦與碰撞（地面採固定減速度，避免幣被推後無限滑行）
@@ -247,8 +290,8 @@ dialog b{color:#5939a9}
     posJitter: 6,
     velJitter: 10,
 
-    // 預置 25 枚普通幣（7/6/7/5 六角緊密排列）
-    preset: { rows: [7, 6, 7, 5], dx: 30, dy: 26, y0: 140, cx: 150 },
+    // 底層 34 枚，另在指定位置堆疊 13 枚
+    preset: { rows: [9, 8, 9, 8], dx: 30, dy: 26, y0: 144, towers: [2,5,8,11,13,16,19,22,25,28,32,13,25], cx: 150 },
 
     // 資源
     tableCap: 60,
@@ -270,6 +313,7 @@ dialog b{color:#5939a9}
     baseScore: 1,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
+
 
 </script>
 <script>
@@ -319,6 +363,13 @@ dialog b{color:#5939a9}
           this.addCoin('normal', x, y, 0, 0);
         }
       });
+      for(const id of p.towers) {
+        const base = this.coins[id-1];
+        const coin = this.addCoin('normal',base.x + (id%2 ? -1 : 1),base.y-1,0,0);
+        coin.z = this.coins.some(o => o !== coin && o.z && Math.abs(o.x-coin.x)<1 && Math.abs(o.y-coin.y)<1)
+          ? 2*this.cfg.coinHeight : this.cfg.coinHeight;
+        if (coin.z > this.cfg.coinHeight) coin.x += 2;
+      }
       this.presetMinDist = this.minCoinDistance();
     }
 
@@ -326,12 +377,12 @@ dialog b{color:#5939a9}
       let m = Infinity;
       const cs = this.coins;
       for (let i = 0; i < cs.length; i++)
-        for (let j = i + 1; j < cs.length; j++) m = Math.min(m, Math.hypot(cs[i].x - cs[j].x, cs[i].y - cs[j].y));
+        for (let j = i + 1; j < cs.length; j++) if (Math.abs(cs[i].z-cs[j].z)<this.cfg.coinHeight) m = Math.min(m, Math.hypot(cs[i].x - cs[j].x, cs[i].y - cs[j].y));
       return m;
     }
 
     addCoin(type, x, y, vx, vy) {
-      const coin = { id: this.nextId++, type, x, y, vx, vy, born: this.frame - 999 };
+      const coin = { id: this.nextId++, type, x, y, vx, vy, z:0, vz:0, born: this.frame - 999 };
       this.coins.push(coin);
       return coin;
     }
@@ -348,6 +399,8 @@ dialog b{color:#5939a9}
       x = Math.min(c.W - c.coinR, Math.max(c.coinR, x));
       const coin = this.addCoin(type, x, c.dropY, vx, 0);
       coin.born = this.frame;
+      coin.z = 54;
+      coin.vy = 140;
       this.restCount = 0;
       return coin;
     }
@@ -417,13 +470,48 @@ dialog b{color:#5939a9}
         }
       }
 
+      // Cylinders have a bottom z. Resting disks share part of their support's motion.
+      const thickness = c.coinHeight;
       // 2) 積分 + 地面減速
       for (let i = 0; i < n; i++) {
         const a = coins[i];
+        if (a.z>0 || a.vz!==0) {
+          let floor=0, support=null, near=D2;
+          for(const b of coins) {
+            if (b.z+thickness > a.z+.001) continue;
+            const dx=b.x-a.x,dy=b.y-a.y;
+            const d=dx*dx+dy*dy;
+            if (d>=D2-.001) continue;
+            const top=b.z+thickness;
+            if(top>floor || (top===floor && d<near)) {
+              floor=top; support=b; near=d;
+            }
+          }
+          a.vz-=c.gravity*h;
+          a.z+=a.vz*h;
+          if(a.z<=floor) {
+            a.z=floor;
+            if (a.vz < -120) {
+              a.vz *= -.18;
+              a.vy *= .42;
+              a.vx *= .65;
+            } else {
+              a.vz=0;
+              if(support) {
+                // Static friction conveys the stack. At a rim the top coin slides off.
+                a.x+=support.vx*h*.83; a.y+=support.vy*h*.83;
+                if(near>r*r*1.7) {
+                  const slip=42*h/Math.sqrt(near);
+                  a.x+=(a.x-support.x)*slip; a.y+=(a.y-support.y)*slip;
+                }
+              }
+            }
+          }
+        }
         a.x += a.vx * h;
         a.y += a.vy * h;
         const sp = Math.hypot(a.vx, a.vy);
-        if (sp > 0) {
+        if (sp > 0 && a.vz === 0) {
           const ns = sp - c.floorDecel * h;
           if (ns <= c.vStop) {
             a.vx = 0;
@@ -442,6 +530,7 @@ dialog b{color:#5939a9}
           const a = coins[i];
           for (let j = i + 1; j < n; j++) {
             const b = coins[j];
+            if (Math.abs(a.z-b.z) >= thickness-.0001) continue;
             const dx = b.x - a.x;
             if (dx > D || dx < -D) continue;
             const dy = b.y - a.y;
@@ -511,10 +600,10 @@ dialog b{color:#5939a9}
         if (a.y >= c.H) {
           const hot = Math.abs(a.x - c.hotCx) <= hw;
           const port = a.x < c.W / 3 ? 0 : a.x < (c.W * 2) / 3 ? 1 : 2;
-          this.events.push({ id: a.id, type: a.type, x: a.x, hot, port });
+          this.events.push({ id: a.id, type: a.type, x: a.x, z:a.z, vx:a.vx, hot, port });
           a.dead = true;
           fell = true;
-        } else if (a.vx !== 0 || a.vy !== 0) moving = true;
+        } else if (a.vx !== 0 || a.vy !== 0 || a.vz !== 0) moving = true;
       }
       if (fell) this.coins = coins.filter((a) => !a.dead);
       this.restCount = moving ? 0 : this.restCount + 1;
@@ -523,6 +612,8 @@ dialog b{color:#5939a9}
 
   SP.Sim = Sim;
 })(typeof window !== 'undefined' ? window : globalThis);
+
+
 
 </script>
 <script>
@@ -558,7 +649,7 @@ dialog b{color:#5939a9}
       this.regionCorrect = [0, 0, 0]; // 各區累計正確落子數
       this.lostCoins = 0; // 滿口時未得到的幣
       this.score = 0;
-      this.stats = { fallen: 0, hot: 0, byPort: [0, 0, 0], dropped: 0 };
+      this.stats = { bank:0, charge:0, fallen: 0, hot: 0, byPort: [0, 0, 0], dropped: 0 };
       this.phase = 'idle';
       this.phaseTicks = 0;
       this.pending = null;
@@ -613,13 +704,35 @@ dialog b{color:#5939a9}
       return this.phase === 'idle' ? null : LABELS[this.phase];
     }
 
-    dropCoin(port, type, aimX) {
+    // A full rack holds its rebate until the next regular coin is spent.
+    redeem() {
+      const i=this.stock.indexOf(Math.min(...this.stock));
+      if(!this.stats.bank || this.stock[i]>=this.cfg.stockCap) return -1;
+      this.stock[i]++; this.stats.bank--;
+      return i;
+    }
+
+    get multiplier() { return this.upgrade==='hot-left' ? 2.5 : this.cfg.hotMult; }
+
+    chargeUpgrade(id,threshold) {
+      if(this.upgrade!==id) return false;
+      if(++this.stats.charge<threshold) return false;
+      this.stats.charge=0;
+      this.addSpecial(id);
+      return true;
+    }
+
+    dropCoin(port, type, aimX, high=false) {
       if (!this.canDrop()) return { ok: false, reason: LABELS[this.phase] + '，請稍候' };
       if (this.tableCount >= this.cfg.tableCap) return { ok: false, reason: '台面已滿（' + this.cfg.tableCap + '）' };
       if (this.available(port, type) <= 0) return { ok: false, reason: type === 'normal' ? '該口沒有庫存' : '沒有這種特殊幣' };
-      if (type === 'normal') this.stock[port]--;
-      else this.special[type]--;
+      if (type === 'normal') {
+        this.stock[port]--;
+        this.redeem();
+        this.chargeUpgrade('blast',3);
+      } else this.special[type]--;
       this.pending = this.sim.drop(port, type, aimX);
+      if (high && type==='normal' && this.tableCount<=55) this.pending.vy=199;
       this.stats.dropped++;
       this.turn = { fell: 0, score: 0 };
       this.turnDone = false;
@@ -634,18 +747,27 @@ dialog b{color:#5939a9}
     }
 
     tick() {
+      // Sleep settled stacks between turns. Sub-pixel impulses cannot alter a saved idle deck.
+      if (this.phase==='idle' && this.sim.settled &&
+          !this.sim.coins.some(c=>c.y>=this.cfg.H || c.vx || c.vy || c.vz)) return;
       this.sim.tick();
       this.phaseTicks++;
       const ev = this.sim.events;
       if (ev.length) {
         for (const e of ev) {
-          const pts = this.cfg.baseScore * (e.hot ? this.cfg.hotMult : 1);
+          const pts = this.cfg.baseScore * (e.hot ? this.multiplier : 1);
           this.score += pts;
           this.turn.fell++;
           this.turn.score += pts;
           this.stats.fallen++;
           if (e.hot) this.stats.hot++;
           this.stats.byPort[e.port]++;
+          if (this.stats.fallen % 5 === 0) {
+            this.stats.bank++;
+            e.refill=this.redeem();
+          }
+          e.magnet=this.chargeUpgrade('magnet',4);
+          e.points=pts; e.count=this.turn.fell;
           if (this.onFall) this.onFall(e);
         }
         this.sim.events = [];
@@ -770,9 +892,9 @@ dialog b{color:#5939a9}
 (function (g) {
   const SP = g.SP;
   const UPGRADES = [
-    { id: 'magnet', icon: '◎', title: '磁力幣', detail: '獲得 1 枚，投入後吸引附近的幣。' },
-    { id: 'blast', icon: '✦', title: '爆破幣', detail: '獲得 1 枚，投入後推開附近的幣。' },
-    { id: 'hot-left', icon: '←', title: '左移熱區', detail: '加分熱區移到左投幣口前方。' },
+    { id: 'magnet', icon: '◎', title: '磁力幣', detail: '先得 1 枚，可吸引周圍硬幣。第二盤每掉 4 枚再送 1 枚磁力幣。' },
+    { id: 'blast', icon: '✦', title: '爆破幣', detail: '先得 1 枚，可推開周圍硬幣。第二盤每投 3 枚普通幣再送 1 枚爆破幣。' },
+    { id: 'hot-left', icon: '←', title: '左移熱區', detail: '熱區移到左側，第二盤每枚落入熱區的硬幣改得 2.5 分。' },
   ];
 
   const findUpgrade = (id) => UPGRADES.find((upgrade) => upgrade.id === id);
@@ -799,7 +921,7 @@ dialog b{color:#5939a9}
 (function (g) {
   const SP = g.SP;
   const KEY = 'sudoku-coin-pusher:run';
-  const VERSION = 2;
+  const VERSION = 3;
   const KNOBS = ['hotMult', 'hotWidth', 'floorDecel', 'restitution', 'pusherPeriod', 'pusherTravel'];
   const PHASES = ['idle', 'landing', 'special', 'pushing', 'settling'];
   const TYPES = ['normal', 'magnet', 'blast', 'mark'];
@@ -808,7 +930,7 @@ dialog b{color:#5939a9}
   const nonnegative = (n) => Number.isFinite(n) && n >= 0;
   const triple = (a) => Array.isArray(a) && a.length === 3 && a.every(count);
   const coinIsValid = (c) => c && count(c.id) && c.id > 0 && TYPES.includes(c.type)
-    && [c.x, c.y, c.vx, c.vy].every(Number.isFinite) && Number.isSafeInteger(c.born)
+    && nonnegative(c.z) && [c.x, c.y, c.vx, c.vy, c.vz].every(Number.isFinite) && Number.isSafeInteger(c.born)
     && (c.fxDone === undefined || typeof c.fxDone === 'boolean');
 
   // At UI event or frame boundaries Game.tick has already consumed all fall events.
@@ -835,12 +957,18 @@ dialog b{color:#5939a9}
   function restore(raw, game, sudoku) {
     let saved;
     try { saved = JSON.parse(raw); } catch { return null; }
-    if (!saved || (saved.version !== VERSION && saved.version !== 1)) return null;
+    if (!saved || (![1,2,VERSION].includes(saved.version))) return null;
     const { board, selection, config, game: run, sim } = saved;
     if (!board || !selection || !config || !run || !sim) return null;
     const round = saved.version === 1 ? 1 : board.round;
     const upgrade = saved.version === 1 ? null : run.upgrade;
     if ((round !== 1 && round !== 2) || (round === 1 ? upgrade !== null : !SP.Run.findUpgrade(upgrade))) return null;
+    if (saved.version<3 && sim && Array.isArray(sim.coins) && run?.stats) {
+      for(const coin of [...sim.coins,run.pending]) if(coin && typeof coin==='object') {
+        coin.z ??= 0; coin.vz ??= 0;
+      }
+      run.stats.bank=0; run.stats.charge=0;
+    }
     const target = new SP.Sudoku(round);
     if (saved.puzzle !== target.puzzle.join('')) return null;
     if (!Array.isArray(board.cells) || board.cells.length !== target.puzzle.length
@@ -851,7 +979,7 @@ dialog b{color:#5939a9}
       || !run.special || !TYPES.slice(1).every((type) => count(run.special[type]))
       || !count(run.lostCoins) || !nonnegative(run.score) || !PHASES.includes(run.phase)
       || !count(run.phaseTicks) || typeof run.turnDone !== 'boolean') return null;
-    if (!run.stats || ![run.stats.fallen, run.stats.hot, run.stats.dropped].every(count)
+    if (!run.stats || ![run.stats.bank, run.stats.charge, run.stats.fallen, run.stats.hot, run.stats.dropped].every(count)
       || run.stats.hot > run.stats.fallen || !triple(run.stats.byPort)
       || !run.turn || !count(run.turn.fell) || !nonnegative(run.turn.score)) return null;
     if (!uint(sim.seed) || !uint(sim.rngState) || !count(sim.frame) || !count(sim.restCount)
@@ -908,7 +1036,7 @@ dialog b{color:#5939a9}
   SP.hashGame = function (G) {
     const parts = [];
     const coins = G.sim.coins.slice().sort((a, b) => a.id - b.id);
-    for (const c of coins) parts.push(c.id + c.type + c.x.toFixed(6) + ',' + c.y.toFixed(6));
+    for (const c of coins) parts.push(c.id + c.type + c.x.toFixed(6) + ',' + c.y.toFixed(6) + ',' + c.z.toFixed(6));
     parts.push('S' + G.score, 'F' + G.stats.fallen, 'H' + G.stats.hot, 'K' + G.stock.join(''));
     const s = parts.join('|');
     let h = 0x811c9dc5;
@@ -962,302 +1090,328 @@ dialog b{color:#5939a9}
 
 </script>
 <script>
-(function (g) {
-  const SP = (g.SP = g.SP || {});
-
-  const COIN = {
-    normal: { top: '#ffd660', side: '#c56018', rim: '#fff293', glyph: '#ed9417' },
-    magnet: { top: '#6F86A3', side: '#44566E', rim: '#2B3A55', glyph: '#F5EFE4' },
-    blast: { top: '#C0634A', side: '#85402F', rim: '#6A2F22', glyph: '#F5EFE4' },
-    mark: { top: '#D2B574', side: '#A38744', rim: '#7C6630', glyph: '#F7EBC8' },
-  };
-  SP.COIN_COLORS = COIN;
-
-  // 以 (x,y) 為頂面中心、rx 為水平半徑繪製 2.5D 硬幣
-  SP.drawCoin = function (ctx, x, y, rx, type, alpha) {
-    const col = COIN[type] || COIN.normal;
-    const ry = rx * 0.70;
-    const th = rx * 0.24;
-    ctx.save();
-    if (alpha != null) ctx.globalAlpha = alpha;
-    // 側面
-    ctx.fillStyle = col.side;
-    ctx.beginPath();
-    ctx.ellipse(x, y + th, rx, ry, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillRect(x - rx, y, rx * 2, th);
-    ctx.beginPath();
-    ctx.ellipse(x, y + th, rx, ry, 0, 0, Math.PI);
-    ctx.fill();
-    // 頂面
-    const shine = ctx.createLinearGradient(x-rx,y-ry,x+rx*.45,y+ry);
-    shine.addColorStop(0,'#fffcd1');
-    shine.addColorStop(.5,col.top);
-    shine.addColorStop(1,type === 'normal' ? '#ffad20' : col.top);
-    ctx.fillStyle = shine;
-    ctx.strokeStyle = col.rim;
-    ctx.lineWidth = Math.max(1, rx * 0.08);
-    ctx.beginPath();
-    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    // 圖案
-    ctx.translate(x, y);
-    ctx.scale(1, 0.70);
-    ctx.strokeStyle = col.glyph;
-    ctx.fillStyle = col.glyph;
-    ctx.lineCap = 'round';
-    ctx.lineWidth = rx * 0.2;
-    if (type === 'normal') {
-      ctx.lineWidth = rx * 0.1;
-      ctx.beginPath();
-      ctx.arc(0, 0, rx * .74, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.beginPath();
-      for(let i=0;i<10;i++) {
-        const r=rx*(i%2 ? .27 : .56), a=i*Math.PI/5-Math.PI/2;
-        ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);
-      }
-      ctx.fill();
-    } else if (type === 'magnet') {
-      ctx.beginPath();
-      ctx.arc(0, 0.08 * rx, 0.4 * rx, 0, Math.PI);
-      ctx.moveTo(-0.4 * rx, 0.08 * rx);
-      ctx.lineTo(-0.4 * rx, -0.42 * rx);
-      ctx.moveTo(0.4 * rx, 0.08 * rx);
-      ctx.lineTo(0.4 * rx, -0.42 * rx);
-      ctx.stroke();
-    } else if (type === 'blast') {
-      ctx.beginPath();
-      for (let i = 0; i < 8; i++) {
-        const a = (i * Math.PI) / 4;
-        ctx.moveTo(Math.cos(a) * rx * 0.14, Math.sin(a) * rx * 0.14);
-        ctx.lineTo(Math.cos(a) * rx * 0.62, Math.sin(a) * rx * 0.62);
-      }
-      ctx.stroke();
-    } else if (type === 'mark') {
-      ctx.lineWidth = rx * 0.12;
-      ctx.beginPath();
-      ctx.arc(0, 0, rx * 0.62, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(0, 0, rx * 0.28, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
-  };
-
+(function(g) {
+  'use strict';
+  const SP=g.SP, TAU=2*Math.PI;
+  const gold=['#723409','#cd680d','#ffbd24','#fff9b3','#fffdea'];
+  const palettes={normal:gold,magnet:['#13407a','#2b72d2','#53d7ff','#c6f8ff','#fff'],
+    blast:['#86182e','#e42b40','#ff674d','#ffc071','#fff3bd'],mark:gold};
   class Renderer {
-    constructor(canvas, game) {
-      this.cv = canvas;
-      this.ctx = canvas.getContext('2d');
-      this.game = game;
-      this.falls = [];
-      this.sel = { port: 1, x: null, active: false }; // 目前選取的投幣口與瞄準位置
-      this.padTop = 10;
-      this.padSide = 20;
-      this.padBottom = 20;
-      this.yScale = 0.86;
+    constructor(canvas,game){
+      this.cv=canvas; this.ctx=canvas.getContext('2d'); this.game=game;
+      this.sel={port:1,x:null,active:false,type:'normal'};
+      this.falls=[]; this.sparks=[]; this.flash=0; this.labels=[];
+      this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
       this.resize();
-      new ResizeObserver(() => this.resize()).observe(canvas.parentElement);
+      new ResizeObserver(()=>this.resize()).observe(canvas.parentElement);
     }
-
-    resize() {
-      const c = this.game.cfg;
-      const cssW = Math.max(240, this.cv.parentElement.clientWidth);
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      this.scale = cssW / (c.W + this.padSide * 2);
-      const cssH = this.cv.parentElement.clientHeight;
-      this.yScale = (cssH / this.scale - this.padTop - this.padBottom) / c.H;
-      this.coinAspect = Math.max(.66, Math.min(1.18, this.yScale / .72 + .08));
-      this.cv.style.width = cssW + 'px';
-      this.cv.style.height = cssH + 'px';
-      this.cv.width = Math.round(cssW * dpr);
-      this.cv.height = Math.round(cssH * dpr);
-      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      this.cssW = cssW;
-      this.cssH = cssH;
+    resize(){
+      const w=this.cv.parentElement.clientWidth,h=this.cv.parentElement.clientHeight;
+      if(!w||!h) return;
+      const d=Math.min(2.5,Math.max(1.5,devicePixelRatio||1));
+      this.cv.width=Math.round(w*d); this.cv.height=Math.round(h*d);
+      this.cv.style.width=w+'px'; this.cv.style.height=h+'px';
+      this.ctx.setTransform(d,0,0,d,0,0);
+      this.w=w; this.h=h; this.s=w/350;
+      const tall=Math.max(0,h-197*this.s);
+      this.lip=h-Math.min(44*this.s+tall*.55,h*.32,h*.216+tall*.44);
+      this.back=Math.min(h*.195,38*this.s+tall*.45);
+      this.rise=(this.lip-this.back)*1.36/228/this.s;
+      this.zScale=Math.max(.83,1.12-.27*this.rise);
+      this.lastKey='';
     }
-
-    proj(x, y) {
-      const c = this.game.cfg;
-      const s = 0.82 + 0.18 * (y / c.H);
-      return [(this.padSide + c.W / 2 + (x - c.W / 2) * s) * this.scale, (this.padTop + y * this.yScale) * this.scale, s * this.scale];
+    // Perspective projection. y travels toward the player, z is height off the deck.
+    pt(x,y,z=0){
+      const s=this.s/(1+(228-y)*.36/228-z*.00072);
+      return [this.w*.5+(x-150)*s,this.lip+((y-228)*this.rise-z*this.zScale)*s,s];
     }
-
-    // 螢幕 x → 邏輯 x（於投幣高度）
-    unprojX(clientX) {
-      const c = this.game.cfg;
-      const rect = this.cv.getBoundingClientRect();
-      const s = 0.82 + 0.18 * (c.dropY / c.H);
-      return c.W / 2 + ((clientX - rect.left) / this.scale - this.padSide - c.W / 2) / s;
+    unprojX(clientX){
+      const p=this.pt(150,this.game.cfg.dropY);
+      return (clientX-this.cv.getBoundingClientRect().left-p[0])/p[2]+150;
     }
-
-    poly(pts, fill, stroke, lw) {
-      const ctx = this.ctx;
-      ctx.beginPath();
-      pts.forEach((p, i) => {
-        const q = this.proj(p[0], p[1]);
-        if (i) ctx.lineTo(q[0], q[1]);
-        else ctx.moveTo(q[0], q[1]);
-      });
-      ctx.closePath();
-      if (fill) {
-        ctx.fillStyle = fill;
-        ctx.fill();
-      }
-      if (stroke) {
-        ctx.strokeStyle = stroke;
-        ctx.lineWidth = lw || 1;
-        ctx.stroke();
-      }
+    grad(x,y,u,v,...cols){
+      const a=this.ctx.createLinearGradient(x,y,u,v);
+      cols.forEach((c,i)=>a.addColorStop(i/(cols.length-1),c)); return a;
     }
-
-    addFall(ev) {
-      this.falls.push({ x: ev.x, type: ev.type, hot: ev.hot, age: 0 });
+    poly(points,fill,line,width=1){
+      const c=this.ctx;c.beginPath();
+      for(const p of points)c.lineTo(p[0],p[1]);
+      c.closePath();
+      if(fill){c.fillStyle=fill;c.fill()}
+      if(line){c.lineWidth=width;c.strokeStyle=line;c.stroke()}
     }
-
-    draw(dt) {
-      const ctx = this.ctx;
-      const G = this.game;
-      const c = G.cfg;
-      const W = c.W;
-      const H = c.H;
-      const sc = this.scale;
-      ctx.clearRect(0, 0, this.cssW, this.cssH);
-
-      // Arcade rails
-      ctx.save();
-      ctx.shadowColor = '#7664ff'; ctx.shadowBlur = 10;
-      this.poly([[-16,-9],[W+16,-9],[W+16,H+20],[-16,H+20]], '#7365ce', '#aa9eff', 1.3);
-      ctx.restore();
-      this.poly([[-12, -10], [W + 12, -10], [W + 12, H + 4], [-12, H + 4]], '#2d275a', '#413980', 1.5);
-      const a = this.proj(0, 0);
-      const b = this.proj(0, H);
-      const grad = ctx.createLinearGradient(0, a[1], 0, b[1]);
-      grad.addColorStop(0, '#24204c');
-      grad.addColorStop(1, '#5456a5');
-      this.poly([[0, 0], [W, 0], [W, H], [0, H]], grad, '#9d94f4', 1);
-
-      // 左/中/右 分區虛線
-      ctx.save();
-      ctx.setLineDash([3 * sc, 5 * sc]);
-      ctx.strokeStyle = 'rgba(188,183,255,0.6)';
-      ctx.lineWidth = 1;
-      for (const x of [W / 3, (W * 2) / 3]) {
-        const p1 = this.proj(x, c.pusherMin);
-        const p2 = this.proj(x, H);
-        ctx.beginPath();
-        ctx.moveTo(p1[0], p1[1]);
-        ctx.lineTo(p2[0], p2[1]);
-        ctx.stroke();
+    face(x,y,X,Y,z,fill,line){
+      this.poly([this.pt(x,y,z),this.pt(X,y,z),this.pt(X,Y,z),this.pt(x,Y,z)],fill,line);
+    }
+    front(x,X,y,z,Z,fill,line){
+      this.poly([this.pt(x,y,z),this.pt(X,y,z),this.pt(X,y,Z),this.pt(x,y,Z)],fill,line);
+    }
+    rect(x,y,w,h,r,col,edge){
+      const c=this.ctx;c.beginPath();c.roundRect(x,y,w,h,r);
+      c.fillStyle=col;c.fill();if(edge){c.lineWidth=.8;c.strokeStyle=edge;c.stroke()}
+    }
+    ellipse(x,y,rx,ry,col){
+      const c=this.ctx;c.beginPath();c.ellipse(x,y,rx,ry,0,0,TAU);c.fillStyle=col;c.fill();
+    }
+    text(str,x,y,size,color,stroke){
+      const c=this.ctx;c.font='bold '+size+'px "Segoe UI","Microsoft JhengHei",sans-serif';
+      c.textAlign='center';c.textBaseline='middle';
+      if(stroke){c.lineJoin='round';c.lineWidth=3;c.strokeStyle=stroke;c.strokeText(str,x,y)}
+      c.fillStyle=color;c.fillText(str,x,y);
+    }
+    // Project two parallel end caps of a rotating cylinder and join their visible rims.
+    coin(x,y,z,type,id,tilt=0,spin=0){
+      const p=this.pt(x,y,z+3),q=this.pt(x,y+1,z+3),c=this.ctx;
+      const palette=palettes[type]||gold;
+      const r=14*p[2], k=(q[1]-p[1])/p[2], a=Math.cos(tilt),b=Math.sin(tilt);
+      const sy=Math.min(.82,k)*a+this.zScale*b, side=6*p[2]*(this.zScale*a-k*b);
+      const h=Math.max(.35,r*Math.abs(sy)), t=Math.abs(side), u=p[0],v=p[1]-t/2;
+      c.save();c.translate(u,v);
+      const edge=this.grad(-r,0,r,0,palette[0],palette[1],palette[3],palette[2],palette[1],palette[0],palette[2],palette[1],palette[0]);
+      c.beginPath();c.ellipse(0,t,r,h,0,0,Math.PI);c.lineTo(-r,0);
+      c.ellipse(0,0,r,h,0,Math.PI,TAU);c.closePath();
+      c.fillStyle=edge;c.fill();c.strokeStyle=palette[0];c.lineWidth=.9;c.stroke();
+      if(t>1.3){
+        c.strokeStyle='#53200873';c.lineWidth=.7;
+        c.beginPath();
+        for(let i=1;i<17;i++){
+          const ang=i*Math.PI/17,dx=Math.cos(ang)*r,dy=Math.sin(ang)*h;
+          c.moveTo(dx,dy+.3);c.lineTo(dx,dy+t-.25);
+        }
+        c.stroke();
       }
-      ctx.restore();
-
-      // 熱區
-      const hw = c.hotWidth / 2;
-      const hy = H * (1 - c.hotDepth);
-      const hotLeft = Math.max(0, c.hotCx - hw);
-      const hotRight = Math.min(W, c.hotCx + hw);
-      this.poly([[hotLeft, hy], [hotRight, hy], [hotRight, H], [hotLeft, H]], 'rgba(251,113,170,.65)', 'rgba(255,178,212,1)', 1.2);
-      const coin = (x,y,r,type,alpha) => {
-        ctx.save();
-        ctx.translate(x,y); ctx.scale(1,this.coinAspect);
-        SP.drawCoin(ctx,0,0,r,type,alpha);
-        ctx.restore();
-      };
-      ctx.textAlign = 'center';
-
-      // 硬幣（後到前）
-      const coins = G.sim.coins.slice().sort((p, q) => p.y - q.y);
-      for (const k of coins) {
-        const p = this.proj(k.x, k.y);
-        const age = (G.sim.frame - k.born) / c.landTicks;
-        if (age >= 0 && age < 1) {
-          // 落台：略微放大並抬高，落地後回到原位
-          const e = 1 - age;
-          ctx.fillStyle = 'rgba(43,58,85,0.18)';
-          ctx.beginPath();
-          ctx.ellipse(p[0], p[1] + c.coinR * p[2] * 0.2, c.coinR * p[2], c.coinR * p[2] * 0.7, 0, 0, Math.PI * 2);
-          ctx.fill();
-          coin(p[0], p[1] - e * 18 * p[2], c.coinR * p[2] * (1 + 0.35 * e), k.type);
-        } else coin(p[0], p[1], c.coinR * p[2], k.type);
+      c.scale(1,h/r);
+      const ring=this.grad(-r,-r,r,r,palette[1],palette[4],palette[2],palette[3],palette[1]);
+      this.ellipse(0,0,r,r,ring);
+      c.strokeStyle=palette[3];c.lineWidth=1;c.stroke();
+      this.ellipse(0,0,r*.81,r*.81,palette[1]);
+      const center=this.grad(-r*.8,-r,r*.7,r,palette[3],palette[2],palette[1],palette[2]);
+      this.ellipse(0,.7,r*.74,r*.74,center);
+      c.rotate(id*2.34+spin);
+      if(type==='normal'||type==='mark'){
+        const points=[];
+        for(let i=0;i<10;i++){
+          const theta=i*TAU/10, size=r*(i%2?.28:.56);
+          points.push([size*Math.cos(theta),size*Math.sin(theta)]);
+        }
+        c.translate(0,1);this.poly(points,palette[0]);c.translate(0,-1.25);
+        this.poly(points,palette[3],palette[4],.4);
+      } else {
+        c.rotate(-id*2.34-spin);
+        this.text(type==='magnet'?'∪':'✦',0,0,r*1.3,'white');
       }
-
-      // 瞄準：所選投幣口的範圍、導引線與預覽幣
-      const sel = this.sel;
-      const third = W / 3;
-      const x0 = sel.port * third;
-      this.poly([[x0, 0], [x0 + third, 0], [x0 + third, H], [x0, H]], 'rgba(61,255,234,.085)', null);
-      if (sel.active && sel.x != null) {
-        const a1 = this.proj(sel.x, c.dropY);
-        const a2 = this.proj(sel.x, H);
-        ctx.save();
-        ctx.setLineDash([4 * sc, 4 * sc]);
-        ctx.strokeStyle = 'rgba(43,58,85,0.55)';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.moveTo(a1[0], a1[1]);
-        ctx.lineTo(a2[0], a2[1]);
-        ctx.stroke();
-        ctx.restore();
-        coin(a1[0], a1[1], c.coinR * a1[2], sel.type || 'normal', 0.6);
+      c.restore();
+    }
+    addFall(e){
+      this.falls.push({...e,age:0});
+    }
+    clear(){
+      this.falls=[];this.sparks=[];this.labels=[];this.flash=0;this.lastKey='';
+    }
+    impact(e){
+      const p=this.pt(e.x,228),col=e.hot?'#ff8ac5':'#ffdb66';
+      this.flash=.26;
+      let x=Math.min(this.w-36,Math.max(36,p[0])),level=0;
+      for(const label of this.labels) if(Math.abs(label.x-x)<64&&label.age<.64) level=Math.max(level,label.level+1);
+      this.labels.push({x,level:level%4,age:0,str:(e.hot?'熱區 ':'')+'+'+Number(e.points.toFixed(1)),col});
+      if(!this.reduced) for(let i=0;i<12;i++) {
+        const a=TAU*i/12+e.id;
+        this.sparks.push({x:p[0],y:p[1]+10,dx:Math.cos(a)*85,dy:Math.sin(a)*75-70,col:i%2?col:'#fff',age:0});
       }
-
-      // 掉落中的幣（僅視覺，淡出）
-      for (const f of this.falls) {
-        f.age += dt;
-        const t = Math.min(1, f.age / 0.35);
-        const p = this.proj(f.x, H + t * 14);
-        coin(p[0], p[1], c.coinR * p[2] * (1 - 0.3 * t), f.type, 1 - t);
+      this.onImpact?.(e);
+    }
+    cabinet(){
+      const w=this.w,h=this.h,s=this.s,c=this.ctx,t=this.back,f=this.lip;
+      c.fillStyle=this.grad(0,0,0,h,'#090d28','#342678','#130e2c');c.fillRect(0,0,w,h);
+      const chrome=this.grad(0,0,w,0,'#493a83','#a095f0','#524682','#b1bdff','#352869');
+      const panel=this.grad(0,0,0,t,'#10192e','#514596','#131337');
+      this.rect(w*.11,1,w*.78,t+7,7,panel,'#9687f5');
+      this.rect(w*.13,3,w*.74,1.6,1,'#b2a2ff');
+      this.face(-7,0,307,228,0,this.grad(0,t,0,f,'#11162f','#253766','#295079','#193155'),'#a3a8ff');
+      for(let i=0;i<3;i++){
+        const X=this.pt(i*100+50,0)[0],on=i===this.sel.port,col=on?'#64ffe3':'#a6a0e7';
+        const slotW=52*s;
+        this.rect(X-slotW/2,t*.26,slotW,t*.45,5,'#0a1028',col);
+        c.save();c.shadowColor=col;c.shadowBlur=on?9:0;
+        this.rect(X-slotW*.34,t*.43,slotW*.68,2.8*s,2,col);
+        c.restore();
+        if(on) this.face(i*100,0,i*100+100,228,0,'#45f5e312');
       }
-      this.falls = this.falls.filter((f) => f.age < 0.35);
-
-      // 推板（蓋在後方）
-      const face = G.sim.pusher.face;
-      const pg = ctx.createLinearGradient(0, this.proj(0, 0)[1], 0, this.proj(0, face)[1]);
-      pg.addColorStop(0, '#483c94');
-      pg.addColorStop(1, '#9682ed');
-      this.poly([[0, 0], [W, 0], [W, face], [0, face]], pg, null);
-      this.poly([[0, face], [W, face], [W, face + 7], [0, face + 7]], '#302978', null);
-      this.poly([[0, face], [W, face], [W, face + 1.5], [0, face + 1.5]], '#c0bcff', null);
-
-      // Front edge multiplier and cabinet lights
-      const y = this.proj(0,H)[1];
-      ctx.fillStyle = '#191638';
-      ctx.fillRect(6*sc,y,this.cssW-12*sc,this.cssH-y);
-      const cx=this.proj(c.hotCx,H)[0];
-      ctx.fillStyle = '#f56b9e';
-      ctx.beginPath();
-      ctx.roundRect(cx-hw*sc,y,hw*2*sc,this.cssH-y,7*sc);
-      ctx.fill();
-      ctx.fillStyle='#fff';
-      ctx.font='bold '+Math.round(12*sc)+'px system-ui';
-      ctx.fillText('熱區 ×'+c.hotMult,cx,y+14*sc);
-      for (const x of [-7,W+7]) {
-        for(let j=1;j<=7;j++){
-          const p=this.proj(x,j*H/8);
-          ctx.fillStyle=j%2 ? '#c8b8ff' : '#6afadf';
-          ctx.beginPath();
-          ctx.arc(p[0],p[1],2*sc,0,Math.PI*2);
-          ctx.fill();
+      for(let x=0;x<=300;x+=10)this.face(x,0,x+.55,228,0,'#8ae7ff12');
+      for(let y=10;y<228;y+=13) for(let x of [100,200])this.face(x-1,y,x+1,y+6,0,'#9ddbff71');
+      const hc=this.game.cfg.hotCx, hw=this.game.cfg.hotWidth/2;
+      this.face(hc-hw,180,hc+hw,228,0,this.grad(0,this.pt(0,180)[1],0,f,'#ff408600','#fb2a86bb'));
+      // Steel carriage, bevel, illuminated bumper, chevrons and bolts.
+      const Y=this.game.sim.pusher.face;
+      const top=this.pt(150,0,11)[1],bottom=this.pt(150,Y,11)[1];
+      this.face(0,0,300,Y,11,this.grad(0,top,0,bottom,'#353862','#929cd6','#545e92','#7787c0'),'#c0ceff');
+      this.front(0,300,Y,11,0,this.grad(0,bottom,0,bottom+10*s,'#c8ddff','#414476','#121832'));
+      this.front(1,299,Y,9,7,'#75fff1');
+      for(let x of [0,100,200]){
+        const X=x+50;const col=x/100===this.sel.port?'#63ffda':'#cccff8';
+        for(let d of [0,12]){
+          const a=Y-6-d;
+          this.poly([[X-11,a-9],[X,a-2],[X+11,a-9],[X+11,a-3],[X,a+5],[X-11,a-3]].map(([u,v])=>this.pt(u,v,11)),col);
+        }
+        for(let x1 of [x+10,x+90]){
+          const b=this.pt(x1,Y-11,11);
+          this.ellipse(b[0],b[1],2*s,1.5*s,'#303456');
+          this.ellipse(b[0],b[1]-.6,1.6*s,s,'#cce6ff');
         }
       }
-      for (let i = 0; i < 3; i++) {
-        const d=this.proj(c.dropXs[i],face*.51);
-        ctx.fillStyle=i===this.sel.port ? '#7affdf' : '#c7c1ff';
-        const h=Math.min(5,face*this.yScale*.15)*sc;
-        ctx.beginPath();
-        ctx.moveTo(d[0]-8*sc,d[1]-h);
-        ctx.lineTo(d[0]+8*sc,d[1]-h);
-        ctx.lineTo(d[0],d[1]+h);
-        ctx.fill();
+      for(let dir of [-1,1]){
+        const l=dir===1?300:0,o=l+dir*20;
+        this.poly([this.pt(l,0,0),this.pt(l,0,19),this.pt(l,228,19),this.pt(l,228,0)],'#312669','#797be1');
+        this.face(l,0,o,228,19,chrome,'#b7aaff');
+        this.face(l+dir*3,0,o-dir*3,228,19,'#292957');
+        this.face(l+dir*1,0,l+dir*3,228,19,'#78edff');
+        c.save();c.shadowColor='#79edff';c.shadowBlur=6;
+        for(let y=5;y<228;y+=19)this.face(l+dir*7,y,l+dir*13,y+10,19,y%2?'#8cfaff':'#e2c5ff');
+        c.restore();
+        this.front(l,o,228,19,-4,'#6254a4','#8b8bd5');
       }
+      // Deep collection chute: coins rotate through the opening behind the front fascia.
+      this.rect(3,f-1,w-6,h-f+1,4,'#060b1d','#545385');
+      for(let i=1;i<5;i++){
+        const y=f+(h-f)*i/5;
+        this.rect(7,y,w-14,.65,0,'#3b3968');
+      }
+      this.rect(6,f,w-12,3,1,'#8c92bc');
+      this.rect(this.pt(hc-hw,228)[0],f,hw*2*s,4,2,'#ff5796');
+    }
+    draw(dt){
+      const g=this.game,sim=g.sim,c=this.ctx,w=this.w,h=this.h;
+      const k=[sim.frame===0,g.upgrade,this.sel.port,this.sel.x,this.sel.type,g.stats.dropped,g.score,g.stats.fallen].join(':');
+      const active=!g.canDrop()||this.falls.length||this.labels.length||this.sparks.length||this.flash;
+      if(!active&&this.lastKey===k)return;
+      this.lastKey=active?'':k;
+      this.cabinet();
+      const coins=sim.coins.slice().sort((a,b)=>(a.y+a.z*.76)-(b.y+b.z*.76));
+      for(const a of coins){
+        const p=this.pt(a.x,a.y);
+        this.ellipse(p[0]+1,p[1]+1,15*p[2],Math.max(3,14*p[2]*this.rise),'#01041772');
+      }
+      for(const a of coins){
+        const tilt=a.vz ? Math.min(1,a.z/54)*1.32:0;
+        this.coin(a.x,a.y,a.z,a.type,a.id,tilt,tilt*2);
+      }
+      if(this.sel.active&&this.sel.x!=null){
+        const x=this.sel.x;
+        c.save();c.globalAlpha=.87;
+        for(let y=80;y<228;y+=14)this.face(x-1.5,y,x+1.5,y+7,1,'#65ffe0');
+        this.coin(x,70,8,this.sel.type,1);
+        c.restore();
+      }
+      for(const e of this.falls){
+        const t=e.age+=dt;
+        if(t<.54){
+          const x=e.x+Math.min(8,Math.max(-8,e.vx*.14))*t;
+          this.coin(x,228+33*t,e.z+7*t-315*t*t,e.type,e.id,-t*10,e.id+t*7);
+        }
+        if(!e.hit&&t>=Math.min(.43,Math.sqrt((this.h-this.lip-10*this.s)/(this.s*320)))){e.hit=true;this.impact(e)}
+      }
+      this.falls=this.falls.filter(e=>e.age<.54);
+      const hc=this.pt(g.cfg.hotCx,228)[0],hotW=g.cfg.hotWidth*this.s;
+      const base=h-Math.min(20*this.s,(h-this.lip)*.51);
+      this.rect(0,base,w,h-base,3,this.grad(0,base,0,h,'#594a92','#30265e','#15132c'),'#7466ae');
+      for(const x of [50,150,250]){
+        if(Math.abs(x-g.cfg.hotCx)<50)continue;
+        for(let i=-2;i<=2;i++){
+          this.ellipse(this.pt(x+i*11,228)[0],(base+h)/2,2.3*this.s,2.3*this.s,this.flash?'#ffe797':'#a79eff');
+        }
+      }
+      this.rect(hc-hotW/2,base,hotW,h-base,4,'#b32c67','#ff82b1');
+      this.text('熱區 ×'+g.multiplier,hc,(base+h)/2+1,Math.min(12,h-base-1),'#fff');
+      for(const a of this.sparks){
+        a.age+=dt;a.x+=a.dx*dt;a.y+=a.dy*dt;a.dy+=355*dt;
+        this.ellipse(a.x,a.y,2,1.6,a.col);
+      }
+      this.sparks=this.sparks.filter(a=>a.age<.43);
+      if(this.flash>0){
+        this.flash=Math.max(0,this.flash-dt);
+        c.fillStyle='rgba(255,198,67,'+this.flash*2+')';c.fillRect(6,this.lip,w-12,3);
+      }
+      for(const a of this.labels){
+        a.age+=dt;c.globalAlpha=Math.min(1,Math.max(0,(1.18-a.age)*3));
+        this.text(a.str,a.x,this.lip-21-a.level*21-(this.reduced?0:Math.min(35,a.age*46)),18,a.col,'#271439');
+        c.globalAlpha=1;
+      }
+      this.labels=this.labels.filter(a=>a.age<1.18);
     }
   }
-  SP.Renderer = Renderer;
-})(typeof window !== 'undefined' ? window : globalThis);
+  SP.Renderer=Renderer;
+})(window);
 
+</script>
+<script>
+(function(g){
+  'use strict';
+  const SP=g.SP;
+  SP.feedback=function(renderer, game) {
+    const $=id=>document.getElementById(id);
+    let audio,timer,next=0,lastBuzz=0;
+    const sound=$('sound'),buzz=$('buzz');
+    const prefs='sudoku-coin-pusher:feedback';
+    try {
+      const v=JSON.parse(localStorage.getItem(prefs));
+      if(v){ sound.checked=!!v.sound; buzz.checked=!!v.buzz; }
+    }catch{}
+    if(!navigator.vibrate)buzz.parentElement.hidden=true;
+    function unlock(){
+      if(!sound.checked||audio?.state==='running')return;
+      try{
+        audio??=new (window.AudioContext||window.webkitAudioContext)();
+        audio.resume().catch(()=>{});
+      }catch{}
+    }
+    document.querySelector('.machine').addEventListener('pointerdown',unlock);
+    document.querySelector('.machine').addEventListener('click',unlock);
+    for(const input of [sound,buzz])input.onchange=()=>{
+      try{ localStorage.setItem(prefs,JSON.stringify({sound:sound.checked,buzz:buzz.checked})) }catch{}
+      unlock();
+    };
+    function ping(freq,gain,length){
+      if(!sound.checked||audio?.state!=='running'||document.hidden)return;
+      const start=next=Math.min(audio.currentTime+.28,Math.max(audio.currentTime,next+.055));
+      for(const [multiple,level] of [[1,1],[2.53,.28],[3.1,.13]]){
+        const node=audio.createOscillator(),env=audio.createGain();
+        node.frequency.value=freq*multiple;
+        env.gain.setValueAtTime(.0001,start);
+        env.gain.exponentialRampToValueAtTime(gain*level,start+.004);
+        env.gain.exponentialRampToValueAtTime(.0001,start+length);
+        node.connect(env);env.connect(audio.destination);
+        node.start(start);node.stop(start+length+.01);
+      }
+    }
+    function notice(str){
+      const el=$('win'); el.textContent=str; el.hidden=false;
+      clearTimeout(timer);timer=setTimeout(()=>{el.hidden=true},1950);
+    }
+    renderer.onImpact=e=>{
+      ping(e.hot?1318:880+e.id%4*55,.055,.24);
+      if(buzz.checked&&navigator.vibrate&&!document.hidden&&performance.now()-lastBuzz>130){
+        try{navigator.vibrate(e.hot?[18,35,18]:14)}catch{}
+        lastBuzz=performance.now();
+      }
+      if(e.count===3 && $('win').hidden)notice('★ 連掉 3 枚！');
+      if(e.refill!==undefined||e.magnet) {
+        const lines=[];
+        if(e.refill!==undefined)lines.push(e.refill===-1?'贈幣已暫存':('左中右'[e.refill]+'口 +1 幣'));
+        if(e.magnet)lines.push('磁力幣 +1');
+        notice(lines.join(' ・ '));
+        ping(1568,.05,.33);
+      }
+      if(!renderer.reduced)$('vScore').animate?.([{color:'#fff',transform:'scale(1.55)'},{}],{duration:420});
+    };
+    return {
+      drop(blast,bank){
+        ping(554,.035,.13);
+        if(blast||bank)notice([blast?'爆破幣 +1':'',bank?'暫存幣已補入':''].filter(Boolean).join(' ・ '));
+      },
+      reset(){renderer.clear();clearTimeout(timer);$('win').hidden=true}
+    };
+  };
+})(window);
 </script>
 <script>
 (function () {
@@ -1284,6 +1438,13 @@ dialog b{color:#5939a9}
   const game = new SP.Game(CFG, 1);
   const sudoku = new SP.Sudoku();
   const renderer = new SP.Renderer($('cv'), game);
+  const feedback=SP.feedback(renderer,game);
+  $('zoom').onclick=()=>{
+    const big=document.querySelector('.app').classList.toggle('big');
+    $('zoom').textContent=big?'縮小機台':'放大機台';
+    $('zoom').setAttribute('aria-pressed',String(big));
+    window.scrollTo(0,0);
+  };
   game.onFall = (ev) => renderer.addFall(ev);
 
   let port = 1; // 目前選取的投幣口
@@ -1487,13 +1648,15 @@ dialog b{color:#5939a9}
   dropBtn.addEventListener('click', () => doDrop());
   $('ports').appendChild(dropBtn);
 
-  function doDrop() {
+  function doDrop(high=false) {
     if (SP.Run.needsUpgrade(sudoku)) {
       msg = '先選一項升級，再投入下一枚幣';
       return;
     }
     const x = aimX == null ? CFG.dropXs[port] : aimX;
-    const r = game.dropCoin(port, selType, x);
+    const beforeBlast=game.special.blast, beforeBank=game.stats.bank;
+    const r = game.dropCoin(port, selType, x,high);
+    if(r.ok)feedback.drop(game.special.blast>beforeBlast,game.stats.bank<beforeBank);
     msg = r.ok ? '投入 ' + NAMES[port] + ' 口（' + typeLabel(selType) + (selType === 'mark' ? '，印記效果尚未實作' : '') + '）' : r.reason;
     if (r.ok && selType !== 'normal' && game.special[selType] === 0) selType = 'normal';
     if (r.ok) saveProgress();
@@ -1562,7 +1725,7 @@ dialog b{color:#5939a9}
       msg = '左右拖曳至少 ' + DRAG_MIN + 'px 才會投幣';
       return;
     }
-    doDrop();
+    doDrop(dx >= 40);
     aimX = null;
   });
   cv.addEventListener('pointercancel', () => {
@@ -1613,27 +1776,6 @@ dialog b{color:#5939a9}
     chipEls[t] = b;
   });
 
-  // ---------- 圖例 ----------
-  [['normal', '普通'], ['magnet', '磁力'], ['blast', '爆破'], ['mark', '印記（效果尚未實作）'], ['core', '數字核心（未啟用）']].forEach(([t, label]) => {
-    const s = document.createElement('span');
-    const c2 = document.createElement('canvas');
-    c2.width = 56;
-    c2.height = 52;
-    const ctx = c2.getContext('2d');
-    if (t === 'core') {
-      s.className = 'off';
-      ctx.strokeStyle = '#8E8576';
-      ctx.setLineDash([4, 3]);
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.ellipse(28, 24, 20, 16, 0, 0, Math.PI * 2);
-      ctx.stroke();
-    } else SP.drawCoin(ctx, 28, 22, 20, t);
-    s.appendChild(c2);
-    s.appendChild(document.createTextNode(label));
-    $('legend').appendChild(s);
-  });
-
   // ---------- 除錯面板 ----------
   const SLIDERS = [
     ['hotMult', '熱區倍率', 1.5, 2, 0.1],
@@ -1666,6 +1808,7 @@ dialog b{color:#5939a9}
     const seed = (+$('seed').value || 1) >>> 0;
     if (!window.confirm('確定要重新開始？本局的盤面、台面與分數會清除。')) return;
     $('guide').close();
+    feedback.reset();
     game.reset(seed);
     sudoku.setRound(1);
     port = 1;
@@ -1728,7 +1871,7 @@ dialog b{color:#5939a9}
     setT($('vFallen'), String(game.stats.fallen));
     setT($('vTable'), game.tableCount + '/' + CFG.tableCap);
     setT($('vErr'), String(sudoku.errors));
-    setT($('vHot'), '×' + CFG.hotMult);
+    setT($('vHot'), '×' + game.multiplier);
     setT($('vHotN'), String(game.stats.hot));
     setT($('vFilled'), sudoku.filled + '/' + sudoku.totalBlanks);
     setT($('vMag'), String(game.special.magnet));
@@ -1755,7 +1898,7 @@ dialog b{color:#5939a9}
     // 特殊幣選擇
     const anySpecial = game.special.magnet + game.special.blast + game.special.mark > 0;
     $('chips').classList.toggle('hide', !anySpecial);
-    $('vTable').parentElement.hidden = anySpecial;
+    $('vTable').parentElement.hidden = true;
     $('turn').hidden = anySpecial;
     if (!anySpecial && selType !== 'normal') selType = 'normal';
     TYPES.forEach(([t, label]) => {
@@ -1778,7 +1921,7 @@ dialog b{color:#5939a9}
     setT($('roundLabel'), '第 ' + sudoku.round + '／2 盤');
     const upgrade = SP.Run.findUpgrade(game.upgrade);
     $('currentUpgrade').hidden = !upgrade;
-    if (upgrade) setT($('currentUpgrade'), upgrade.title);
+
     if ($('upgradePanel').hidden === choosingUpgrade) {
       $('upgradePanel').hidden = !choosingUpgrade;
       document.body.classList.toggle('choosing', choosingUpgrade);
@@ -1794,14 +1937,21 @@ dialog b{color:#5939a9}
     }
 
     // 機台狀態
-    const label = idle && choosingUpgrade ? '待選升級' : game.phaseLabel();
+    const label = idle && choosingUpgrade ? '待選升級' : aiming && selType==='normal' && Math.abs(lastX-startX)>=40 ? (game.tableCount>=55?'台滿・平投':'疊投') : game.phaseLabel();
     setT($('pill'), idle && !choosingUpgrade && game.available(port,selType) === 0
       ? (game.stock.some(Boolean) ? '換個投幣口' : anySpecial ? '可選特殊幣' : sudoku.done ? '庫存用完' : '填格補幣') : label);
     $('pill').classList.toggle('busy', !idle);
     $('boardCard').classList.toggle('dim', game.phase === 'pushing'); // 推板運作時數獨輕微變暗（仍可操作）
     setT($('msg'), msg);
     setT($('boardMessage'), boardMessage);
-    setT($('turn'), game.turn.fell || game.turnDone ? '+' + game.turn.score + ' 分' : '');
+    const result=game.turn.fell || game.turnDone ? '掉 '+game.turn.fell+' 枚  +'+Number(game.turn.score.toFixed(1))+' 分' : '台面 '+game.tableCount+' 枚';
+    setT($('turn'), result);
+    setT($('rebate'), '集幣 '+(game.stats.fallen%5)+'/5 ・ '+(game.stats.bank?'暫存 '+game.stats.bank:'補 1 幣'));
+    setT($('bonus'),anySpecial ? result : '');
+    if(upgrade) {
+      const desc=game.upgrade==='hot-left'?' ×2.5':game.upgrade==='magnet'?' '+game.stats.charge+'/4':' '+game.stats.charge+'/3';
+      setT($('currentUpgrade'),upgrade.title+desc);
+    }
     renderer.sel.port = port;
     renderer.sel.x = aimX;
     renderer.sel.active = aiming;
@@ -1831,8 +1981,8 @@ dialog b{color:#5939a9}
       saveProgress();
       lastCheckpoint = game.sim.frame;
     }
-    renderer.draw(dt);
     updateUI();
+    renderer.draw(dt);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
