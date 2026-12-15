@@ -134,7 +134,29 @@ nav span{color:var(--mint);font-size:13px;font-weight:bold;padding:0 10px}
 .stage{width:min(100%,max(249px,calc(100dvh - 439px)))}
 #enginePanel{display:flex;justify-content:center}
 @media(max-height:750px){.stage{width:min(100%,max(224px,calc(100dvh - 391px)))}#grid{width:min(100%,max(210px,calc(100dvh - 404px)))}#puzzle{padding-top:0}#back{min-height:46px}nav{margin-top:4px}nav button{min-height:34px}}
-</style></head>
+#library{margin-left:auto;min-height:40px;padding:0 12px;font-size:14px;border:1px solid #a59bfa66;background:#403d75;border-radius:20px}
+#audio{margin-left:0}
+#zoneMap{display:none;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+[data-placing="1"] #zoneMap,[data-placing="2"] #zoneMap{display:block;color:#40eaff}
+[data-placing="2"] #zoneMap{color:#ff884c}
+#zone{stroke:currentColor;fill:currentColor;fill-opacity:.11;stroke-width:7;stroke-dasharray:26 10;stroke-linejoin:round;filter:drop-shadow(0 0 5px #060521)}
+.pin{position:absolute;width:42px;height:42px;border:3px solid;border-radius:50%;box-shadow:0 0 9px currentColor;transform:translate(-50%,-50%) scaleY(.72)}
+#placeNote{display:grid;place-items:center;min-height:49px;font-size:14px;color:#e1e0ff}
+#machineControls:has(#track[hidden]) #shoot{background:#393960;color:#e0deff;box-shadow:0 4px #242342;font-size:16px}
+#grid .blank.noted:after{display:none}
+#grid .blank.noted{font-size:clamp(13px,2dvh,17px);color:#046954;background:#acf5e6;font-weight:bold}
+#grid .noted.active{box-shadow:inset 0 0 0 3px #1b9688;background:#7cfde2}
+#keys button:disabled{opacity:.38}
+#pair,#reveal{background:#174858;color:#91ffdc;font-size:14px}
+#auto{font-size:13px}
+.option.clue{--rim:#73ffca;--low:#1eaa9c;--base:#12554e}
+.library{text-align:left;max-height:calc(90dvh - 219px);overflow-y:auto;padding:0 5px 7px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#7474aa transparent}
+.library article{display:flex;align-items:center;border-radius:15px;margin:8px 0}
+.library h3{font-size:16px;color:var(--mint);margin:20px 0 3px}
+.library p{font-size:13px;margin:4px 0 9px}
+.library + button{margin-top:14px}
+@media(max-width:370px){header{gap:6px}header h1{font-size:16px}header .micro{font-size:8px}#library{padding:0 8px}.round{width:38px;min-height:38px}}
+@media(max-height:750px){#placeNote{min-height:43px}}</style></head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
 <symbol id="star" viewBox="0 0 24 24"><path fill="currentColor" d="M12 1 15.4 8.1 23.3 9.1 17.5 14.7 19.1 22.5 12 18.7 4.9 22.5 6.5 14.7.7 9.1 8.6 8.1Z"/></symbol>
@@ -145,7 +167,7 @@ nav span{color:var(--mint);font-size:13px;font-weight:bold;padding:0 10px}
 </svg>
 <main>
 <header><div class="logo"><svg><use href="#star"/></svg></div><div><h1>星環推幣機</h1><div class="micro">ORBIT ARCADE</div></div>
-<button class="round" id="audio" aria-label="開關音效"><svg><use href="#sound"/></svg></button><button class="round" id="help" aria-label="玩法和設定">?</button></header>
+<button id="library" aria-label="卡片圖鑑">圖鑑</button><button class="round" id="audio" aria-label="開關音效"><svg><use href="#sound"/></svg></button><button class="round" id="help" aria-label="玩法和設定">?</button></header>
 <section id="hud">
  <div><small id="round">第 1 關</small><div><strong id="score">0</strong> <b id="goal">/ 30</b></div></div>
  <div class="stages"><small id="objective">還差 30 分</small><div id="bar"><i id="meter"></i></div></div>
@@ -154,13 +176,14 @@ nav span{color:var(--mint);font-size:13px;font-weight:bold;padding:0 10px}
 <nav><button id="pushTab" aria-selected="true">推幣台</button><button id="boardTab" disabled>數獨 0/12</button><span id="available">可投 1 次</span></nav>
 <div id="enginePanel"><section class="stage" id="stage">
  <canvas id="canvas" width="680" height="680" tabindex="-1" aria-label="3D 推幣機"></canvas>
+ <svg id="zoneMap" viewBox="0 0 1000 1000" aria-hidden="true"><polygon id="zone"/></svg>
  <div class="aim" id="aim" aria-label="左右拖曳瞄準"></div>
  <div id="fx" aria-hidden="true"></div>
  <div id="badge">熱區 ×1.5</div>
  <div id="loading"><div class="logo"><svg><use href="#star"/></svg></div><b id="loadText">正在載入 3D 機台</b><progress id="progress" max="1"></progress><button id="retry" hidden>重新載入</button></div>
 </section>
 </div>
-<section id="puzzle" hidden><div id="gain"></div><div id="grid" aria-label="6 乘 6 數獨"></div><div id="hint" role="status"></div><div id="keys"></div><div class="aids"><button id="one">✧ 幫我填一格</button><button id="auto">自動填完 »</button></div><button class="primary" id="back">回推幣台</button></section>
+<section id="puzzle" hidden><div id="gain"></div><div id="grid" aria-label="6 乘 6 數獨"></div><div id="hint" role="status"></div><div id="keys"></div><div class="aids"><button id="pair">二選</button><button id="reveal">透視</button><button id="auto" hidden>自動填完</button></div><button class="primary" id="back">回推幣台</button></section>
 <section class="controls"><div id="machineControls">
  <div id="strip" role="status">拖曳瞄準，選擇硬幣後按投入</div>
  <div id="bonuses"></div>
@@ -169,7 +192,7 @@ nav span{color:var(--mint);font-size:13px;font-weight:bold;padding:0 10px}
  <button class="chip" data-id="1"><i><svg><use href="#mag"/></svg></i><span>磁力幣<small id="num1"></small></span></button>
  <button class="chip" data-id="2"><i><svg><use href="#burst"/></svg></i><span>爆破幣<small id="num2"></small></span></button>
  </div>
- <label class="track"><span>左</span><input id="slider" type="range" min="-345" max="345" value="0" aria-label="投幣位置"><span>右</span></label>
+ <div id="placeNote" hidden></div><label id="track" class="track"><span>左</span><input id="slider" type="range" min="-345" max="345" value="0" aria-label="投幣位置"><span>右</span></label>
  <button id="shoot" disabled><svg><use href="#target"/></svg><b>機台準備中</b></button>
  </div><footer><span id="save">獨立試玩版</span><span id="best">最高分 0</span></footer>
 </section>
@@ -206,7 +229,7 @@ function puzzle(){
 const spaces=()=>blanks(run.round);
 const filled=()=>spaces()-(run.grid.split('0').length-1);
 const solved=()=>!run.grid.includes('0');
-const baseShots=()=>1+(run.temp==='extra'?1:0)+Math.min(3,run.retries);
+const baseShots=()=>1+run.bonus+(run.temp==='extra'?1:0)+Math.min(3,run.retries);
 const maxShots=()=>baseShots()+Math.ceil(spaces()/4);
 function credits(){return Math.max(0,baseShots()+(solved()?Math.ceil(spaces()/4):Math.floor(filled()/4))-run.shots)}
 function afterFill(note){
@@ -224,6 +247,7 @@ function tabs(){
 }
 function pagePuzzle(show){
  if(show&&(busy||run.done||run.choices.length||stale))return;
+ if(show&&kind){kind=0;refresh();cmd('aim')}
  puzzling=show;
  $('puzzle').hidden=!show;
  $('enginePanel').classList.toggle('away',show);
@@ -235,7 +259,8 @@ $('boardTab').onclick=()=>pagePuzzle(true);
 $('pushTab').onclick=$('back').onclick=()=>pagePuzzle(false);
 function board(note=''){
  const n=filled();
- $('hint').textContent=note||(solved()?'本盤完成！回機台投入剩下的硬幣。':selected>=0?'選擇一個數字填進亮色格。':'點空格填 1～6，也能按「自動填完」。');
+ const clue=run.notes[selected];
+ $('hint').textContent=note||(clue?'這格'+(clue.length===1?'是 '+clue:'可選 '+clue.split('').join(' 或 ')):'')||(solved()?'本盤完成！回機台投入剩下的硬幣。':selected>=0?'選擇一個數字填進亮色格。':'點空格填 1～6，卡住時可使用下方線索。');
  $('gain').textContent=solved()?'本關已獲得全部 '+maxShots()+' 次投幣':'再填 '+Math.min(4-n%4,spaces()-n)+' 格，增加 1 次投幣';
  $('grid').replaceChildren();
  for(let i=0;i<36;i++){
@@ -245,10 +270,18 @@ function board(note=''){
   b.setAttribute('aria-label','第 '+(1+Math.floor(i/6))+' 行，第 '+(1+i%6)+' 欄 '+(v==='0'?'空格':v));
   b.disabled=v!=='0';
   b.className=(isGiven?'given':v==='0'?'blank':'solved')+(selected===i?' active':'');
+  if(v==='0'&&run.notes[i]){
+   b.classList.add('noted');b.textContent=run.notes[i].split('').join('·');
+   b.setAttribute('aria-label',b.getAttribute('aria-label')+' 線索 '+b.textContent);
+  }
   b.onclick=()=>{selected=i;board()};$('grid').append(b);
  }
- $('keys').querySelectorAll('button').forEach(b=>b.disabled=selected<0);
- $('one').disabled=$('auto').disabled=solved();
+ $('keys').querySelectorAll('button').forEach(b=>b.disabled=selected<0||!!clue&&!clue.includes(b.textContent));
+ for(const k of ['pair','reveal']){
+  $(k).textContent=(k==='pair'?'二選':'透視')+' ×'+run.hints[k];
+  $(k).disabled=selected<0||!run.hints[k]||!!clue&&(k==='pair'||clue.length===1);
+ }
+ $('auto').hidden=!practice;$('auto').disabled=solved();
  $('back').textContent='回推幣台 ・ 可投 '+credits()+' 次';
 }
 function typeNumber(v){
@@ -261,38 +294,142 @@ function typeNumber(v){
 for(let n=1;n<=6;n++){
  const b=document.createElement('button');b.textContent=n;b.onclick=()=>typeNumber(n);$('keys').append(b);
 }
-$('one').onclick=()=>{
- if(selected<0)selected=run.grid.indexOf('0');
- if(selected>=0)typeNumber(puzzle()[1][selected]);
-};
+function useHint(k){
+ const i=selected;
+ if(stale||!puzzling||i<0||run.grid[i]!=='0'||!run.hints[k]||run.notes[i]&&(k==='pair'||run.notes[i].length===1))return;
+ const correct=puzzle()[1][i];
+ let clue=correct;
+ if(k==='pair'){
+  const choices=new Set('123456');
+  choices.delete(correct);
+  for(let j=0;j<36;j++){
+   if(i%6===j%6||Math.floor(i/6)===Math.floor(j/6)||
+    (Math.floor(i/12)===Math.floor(j/12)&&Math.floor(i%6/3)===Math.floor(j%6/3)))choices.delete(run.grid[j]);
+  }
+  if(choices.size)clue=[correct,[...choices][Math.floor(Math.random()*choices.size)]].sort().join('');
+ }
+ run.notes[i]=clue;run.hints[k]--;sound(860);save();board();
+}
+$('pair').onclick=()=>useHint('pair');
+$('reveal').onclick=()=>useHint('reveal');
 $('auto').onclick=()=>{
- if(stale)return;
+ if(stale||!practice||!puzzling)return;
  run.grid=puzzle()[1];selected=-1;sound(990);afterFill('本盤完成！投幣次數已補齊。');
 };
 document.addEventListener('keydown',e=>{if(puzzling&&!sheet.open&&/^[1-6]$/.test(e.key))typeNumber(e.key)});
 'use strict';
-const KEY='orbit-arcade:levels-v2';
-const types=['金幣','磁力幣','爆破幣'];
+// [symbol, title, effect, frame, lifecycle]
 const perks={
- field:['◎','引力場','磁力半徑 +38%，吸力 +25%。','mag'],
- nova:['✹','超新星','爆破半徑 +35%，衝擊力 +25%。','burst'],
- reach:['⇣','加長推板','推板多前進四分之一枚幣的距離。'],
- chain:['★','連鎖獎勵','同次投入從第 3 枚掉幣起，每枚多 10 分。'],
- hot:['♦','熾熱核心','粉紅熱區每枚從 15 分提升至 30 分。'],
- spark:['✦','特技加成','投入任一特殊幣時，每枚掉幣多 5 分。','dual'],
- forge:['⊕','雙倍補給','每關多補 1 枚磁力幣和 1 枚爆破幣。','dual'],
- extra:['+','額外機會','本關多 1 次投幣機會。'],
- magnetBox:['◎','磁力補給','立即獲得 2 枚磁力幣，未用完可保留。','mag'],
- burstBox:['✹','爆破補給','立即獲得 2 枚爆破幣，未用完可保留。','burst']
+ field:['◎','引力場','磁力半徑 +38%，吸力 +25%。','mag','永久'],
+ nova:['✹','超新星','爆破半徑 +35%，衝擊力 +25%。','burst','永久'],
+ reach:['⇣','加長推板','推板多前進約四分之一枚幣的距離。','','永久'],
+ chain:['★','連鎖獎勵','接下來 2 投，有得分的每投另加 10 分。','','限次'],
+ hot:['♦','熾熱核心','接下來 2 投，熱區掉幣每枚 15 分升至 30 分。','','限次'],
+ spark:['✦','特技加成','接下來 2 次投特殊幣，每枚掉幣多 5 分。','dual','限次'],
+ extra:['+','額外機會','開局多 1 次投幣機會。','','單關'],
+ rescue:['↺','失手保險','首次沒得分時，返還 1 次投幣機會。','','單關'],
+ streak:['✧','三連再投','首次一投掉落至少 3 枚時，再送 1 次投幣。','','單關'],
+ forge:['⊕','雙倍補給','立即各補 1 枚磁力幣和爆破幣。','dual','補給'],
+ magnetBox:['◎','磁力補給','立即補 2 枚磁力幣。','mag','補給'],
+ burstBox:['✹','爆破補給','立即補 2 枚爆破幣。','burst','補給'],
+ reveal:['✧','透視線索','獲得 2 次透視，顯示選定格的正確數字。','clue','線索'],
+ pair:['◈','二選線索','獲得 4 次二選，將選定格縮小到兩個數字以內。','clue','線索']
 };
-const consumables=['extra','magnetBox','burstBox'];
+const permanent=k=>perks[k][4]==='永久';
+function migrate(v){
+ if(v.version===3)return v;
+ const old=v.cards;
+ v.cards=old.filter(permanent);
+ v.effects={};
+ for(const k of old)if(perks[k][4]==='限次')v.effects[k]=2;
+ if(old.includes('forge')){
+  for(const i of [1,2]){v.ammo[i]++;if(v.opening)v.opening.ammo[i]++}
+ }
+ if(v.opening)v.opening.effects={...v.effects};
+ v.temp=v.temp==='extra'?'extra':null;
+ v.hints={reveal:1,pair:2};v.notes={};v.bonus=0;v.version=3;
+ return v;
+}
+function grant(k){
+ const group=perks[k][4];
+ run.bonus=0;run.temp=null;run.notes={};
+ if(permanent(k))run.cards.push(k);
+ if(group==='限次')run.effects[k]=(run.effects[k]||0)+2;
+ if(group==='單關')run.temp=k;
+ for(const i of [1,2])run.ammo[i]+=k==='forge'?2:1;
+ if(k==='magnetBox')run.ammo[1]+=2;
+ if(k==='burstBox')run.ammo[2]+=2;
+ if(k==='reveal')run.hints.reveal+=2;
+ if(k==='pair')run.hints.pair+=4;
+}
+function offer(){
+ if(run.round===1)return ['field','nova','reveal'];
+ const pool=Object.keys(perks).filter(k=>!run.cards.includes(k)&&!run.effects[k]);
+ const picks=[];
+ function pick(list){
+  const candidates=list.filter(k=>pool.includes(k));
+  if(!candidates.length)return;
+  const k=candidates[Math.floor(Math.random()*candidates.length)];
+  pool.splice(pool.indexOf(k),1);picks.push(k);
+ }
+ if(run.round===2)pick(['field','nova']);
+ if(run.round%3===0||run.hints.reveal+run.hints.pair===0)pick(['reveal','pair']);
+ pick(pool.filter(k=>permanent(k)||perks[k][4]==='限次'));
+ while(picks.length<3)pick(pool);
+ return picks;
+}
+function scoreCoin(base,hot,n,kind){
+ let pts=base;
+ if(hot&&run.effects.hot)pts+=15;
+ if(kind&&run.effects.spark)pts+=5;
+ if(n===1&&run.effects.chain)pts+=10;
+ return pts;
+}
+function consumeShot(n,kind){
+ const notes=[];
+ if(run.effects.chain&&n)notes.push('連鎖 +10');
+ for(const k of Object.keys(run.effects)){
+  if(k==='spark'&&!kind)continue;
+  if(--run.effects[k]===0)delete run.effects[k];
+ }
+ if(!run.bonus&&((run.temp==='rescue'&&!n)||(run.temp==='streak'&&n>=3))){
+  run.bonus=1;notes.push('投幣 +1');
+ }
+ return notes.join(' · ');
+}
+function activeCards(){
+ return [...run.cards,...Object.keys(run.effects),...(run.temp&&!run.bonus?[run.temp]:[])];
+}
+function label(k){
+ return perks[k][1]+(run.effects[k]?' ×'+run.effects[k]:'');
+}
+function card(k,view=false){
+ const [icon,title,description,frame,duration]=perks[k];
+ const mark=frame&&frame!=='clue'?'<svg aria-hidden="true"><use href="#'+(frame==='dual'?'star':frame)+'"/></svg>':icon;
+ const tag=({mag:'磁力',burst:'爆破',dual:'雙幣'})[frame];
+ const remaining=run.effects[k]?'剩 '+run.effects[k]+' 次':frame==='clue'&&view?'剩 '+run.hints[k]+' 次':duration;
+ const el=view?'article':'button';
+ return '<'+el+' class="option '+(frame||'basic')+'" data-perk="'+k+'"><i class="sigil">'+mark+'</i><span><b>'+title+'</b><em>'+(tag?tag+' · ':'')+remaining+'</em><small>'+description+'</small></span></'+el+'>';
+}
+function catalog(){
+ const all=Object.keys(perks);
+ openSheet('<div class="micro">ORBIT ARCADE</div><h2>卡片圖鑑 · '+all.length+' 張</h2><p>已持有　'+(activeCards().map(label).join('、')||'尚無強化')+'</p><div class="library">'+
+ ['永久','限次','單關','補給','線索'].map((group,i)=>'<h3>'+group+'卡</h3><p>'+[
+ '保留到從第 1 關重玩。','空投也消耗次數，剩餘次數可帶到下一關。','只在接下來一關生效，重試會還原。','只領取一次，剩餘庫存可跨關。','在數獨頁點空格後使用，剩餘次數可跨關。'
+ ][i]+'</p>'+all.filter(k=>perks[k][4]===group).map(k=>card(k,true)).join('')).join('')+'</div><button class="primary" id="close">回到遊戲</button>');
+ $('close').onclick=()=>sheet.close();sheet.scrollTop=0;
+}
+'use strict';
+const practice=new URLSearchParams(location.search).get('practice')==='1';
+const KEY=practice?'orbit-arcade:practice-v3':'orbit-arcade:levels-v3';
+const types=['金幣','磁力幣','爆破幣'];
 const target=r=>Math.min(100,30+(r-1)*5);
 const goal=()=>target(run.round);
 const sparse=r=>r%10===0;
 const cleared=()=>solved()&&run.stage>=goal();
 const lastChance=()=>run.shots>=maxShots();
 function fresh(){
- return {grid:first[0],score:0,stage:0,fallen:0,stageFallen:0,round:1,shots:0,ammo:[0,1,1],cards:[],temp:null,choices:[],deck:[],opening:null,done:false,retries:0};
+ return {version:3,effects:{},notes:{},hints:{reveal:1,pair:2},bonus:0,grid:first[0],score:0,stage:0,fallen:0,stageFallen:0,round:1,shots:0,ammo:[0,1,1],cards:[],temp:null,choices:[],deck:[],opening:null,done:false,retries:0};
 }
 function validDeck(d){
  return Array.isArray(d)&&d.length<=80&&d.every(a=>Array.isArray(a)&&a.length===8&&a.every(Number.isFinite));
@@ -307,9 +444,10 @@ function valid(v){
 let run=fresh(),best=0,muted=false,kind=0,busy=true,send,audio,seq=0,impact=0,affected=0,chosen=0,lastRaw=null,stale=false,working=true;
 try{
  lastRaw=localStorage.getItem(KEY);
- if(lastRaw){const v=JSON.parse(lastRaw);if(valid(v))run=v}
- best=Number(localStorage.getItem(KEY+'-best'))||0;
- muted=(localStorage.getItem(KEY+'-muted')??localStorage.getItem('orbit-arcade:godot-v1-muted'))==='1';
+ const prior=lastRaw??(!practice&&localStorage.getItem('orbit-arcade:levels-v2'));
+ if(prior){const v=JSON.parse(prior);if(valid(v))run=migrate(v)}
+ best=Number(localStorage.getItem(KEY+'-best')??(!practice&&localStorage.getItem('orbit-arcade:levels-v2-best')))||0;
+ muted=(localStorage.getItem(KEY+'-muted')??localStorage.getItem('orbit-arcade:levels-v2-muted'))==='1';
 }catch{working=false}
 const resumed=!!run.opening;
 addEventListener('storage',e=>{if(e.key===KEY&&e.newValue!==lastRaw){stale=true;$('save').textContent='另一分頁已更新，請重載';refresh()}});
@@ -319,7 +457,7 @@ function save(){
   if(!working||localStorage.getItem(KEY)!==lastRaw)throw Error();
   const data=JSON.stringify(run);localStorage.setItem(KEY,data);lastRaw=data;
   best=Math.max(best,run.score);localStorage.setItem(KEY+'-best',best);
-  $('save').textContent='✓ 本機已存檔';
+  $('save').textContent=practice?'試玩 · 已存檔':'✓ 本機已存檔';
  }catch{$('save').textContent='無法儲存進度'}
 }
 function sound(f=550,d=.17,g=.04){
@@ -341,8 +479,8 @@ function tell(t,glow=false){$('strip').textContent=t;$('strip').classList.toggle
 const low=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4;
 let size=Math.round(Math.min(low?510:800,Math.max(440,$('stage').clientWidth*Math.min(devicePixelRatio||1,2))));
 $('canvas').width=size;$('canvas').height=size;
-function cmd(action){
- if(send)send(JSON.stringify({action,x:Number($('slider').value)/100,kind,low,sparse:sparse(run.round),deck:action==='start'?run.deck:undefined,buffs:run.cards}));
+function cmd(action,point){
+ if(send)send(JSON.stringify({action,point,x:Number($('slider').value)/100,kind,low,sparse:sparse(run.round),deck:action==='start'?run.deck:undefined,buffs:run.cards}));
 }
 function refresh(){
  tabs();
@@ -355,13 +493,16 @@ function refresh(){
  $('hud').classList.toggle('win',!remaining);
  $('hud').classList.toggle('sparse',sparse(run.round));
  $('total').textContent=run.score;
- $('badge').textContent=run.cards.includes('hot')?'熱區 ×3':'熱區 ×1.5';
+ $('badge').textContent=run.effects.hot?'熱區 ×3':'熱區 ×1.5';
  $('best').textContent='掉幣 '+run.fallen+' 枚  ·  最高 '+Math.max(best,run.score);
  $('audio').classList.toggle('off',muted);$('audio').setAttribute('aria-pressed',String(!muted));
- const list=run.cards.slice(-2).map(k=>perks[k][1]);
- if(run.temp)list.push(perks[run.temp][1]);
- if(run.cards.length>2)list.push('另 '+(run.cards.length-2)+' 張');
- $('bonuses').textContent=list.join(' · ');
+ const list=activeCards().reverse().map(label);
+ $('bonuses').textContent=list.slice(0,2).join(' · ')+(list.length>2?'　+'+(list.length-2):'');
+ const placing=kind&&!busy&&!stale&&credits()&&run.stage<goal();
+ $('stage').dataset.placing=placing?kind:0;
+ $('track').hidden=!!placing;
+ $('placeNote').hidden=!placing;
+ $('placeNote').textContent=kind===1?'點選藍框內的落點，吸攏周圍硬幣':'點選橘框內的落點，彈開周圍硬幣';
  for(const b of document.querySelectorAll('.chip')){
   const i=+b.dataset.id;
   if(i){
@@ -375,46 +516,51 @@ function refresh(){
  }
  $('slider').disabled=busy||stale;
  $('shoot').disabled=busy||stale;
- $('shoot').querySelector('b').textContent=stale?'請重載頁面':!send?'機台準備中':busy?'推幣中…':run.done?'重試本關':run.choices.length?'抽卡進下一關':run.stage>=goal()?'完成數獨即可過關':!credits()?'解數獨拿投幣次數':'投入'+types[kind];
+ $('shoot').querySelector('b').textContent=stale?'請重載頁面':!send?'機台準備中':busy?'推幣中…':run.done?'重試本關':run.choices.length?'抽卡進下一關':run.stage>=goal()?'完成數獨即可過關':!credits()?'解數獨拿投幣次數':kind?'取消放置'+types[kind]:'投入金幣';
 }
-function shoot(){
+function shoot(point){
  if(busy||stale||$('sheet').open)return;
  if(run.done||run.choices.length)return modal();
  if(!credits()||run.stage>=goal())return pagePuzzle(true);
+ if(kind&&!point)return choose(0);
  if(kind&&!run.ammo[kind])return;
  busy=true;affected=0;chosen=kind;impact=0;
- if(kind)run.ammo[kind]--;
- run.shots++;sound(620);tell(types[kind]+'落台中…');
- $('save').textContent='結算後自動儲存';refresh();cmd('drop');
+ cmd('drop',point);
 }
 function choose(i){
- if(busy||run.done||run.choices.length)return;
+ if(busy||stale||run.done||run.choices.length)return;
+ if(i&&(!credits()||run.stage>=goal()))return pagePuzzle(true);
  if(i&&!run.ammo[i]){tell('本關已用完，下關會補充');return}
  kind=i;refresh();cmd('aim');sound(440+i*100,.11,.025);
- tell(['拖曳台面或滑桿瞄準，再按投入',run.cards.includes('field')?'引力場 · 範圍 +38%　吸力 +25%':'磁力幣會吸攏附近的硬幣',run.cards.includes('nova')?'超新星 · 範圍 +35%　衝擊 +25%':'爆破幣會把附近的硬幣彈開'][i]);
+ tell(i?'已選'+types[i]+' · 點台面直接投放':'拖曳台面或滑桿瞄準，再按投入',!!i);
 }
 document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>choose(+b.dataset.id));
-$('shoot').onclick=shoot;$('slider').oninput=()=>cmd('aim');
+$('shoot').onclick=()=>shoot();$('slider').oninput=()=>cmd('aim');
 $('retry').onclick=()=>location.reload();
 $('audio').onclick=()=>{muted=!muted;try{localStorage.setItem(KEY+'-muted',muted?'1':'0')}catch{}sound();refresh()};
 function aim(e){
- if(busy||run.done||run.choices.length)return;
+ if(kind||busy||stale||run.done||run.choices.length)return;
  const box=$('aim').getBoundingClientRect();
- $('slider').value=Math.round(((e.clientX-box.left)/box.width-.5)*1040);
- cmd('aim');
+ $('slider').value=Math.round(((e.clientX-box.left)/box.width-.5)*1040);cmd('aim');
 }
-$('aim').onpointerdown=e=>{if(e.isPrimary){$('aim').setPointerCapture(e.pointerId);aim(e)}};
-$('aim').onpointermove=e=>{if($('aim').hasPointerCapture(e.pointerId))aim(e)};
-function offer(){
- const pool=Object.keys(perks).filter(k=>!run.cards.includes(k)&&!consumables.includes(k));
- const draw=()=>pool.splice(Math.floor(Math.random()*pool.length),1)[0];
- if(run.round===1){pool.splice(0,2);return ['field','nova',draw()]}
- if(pool.length<3)pool.push(...consumables);
- const result=[];
- if(pool.length>3&&(pool[0]==='nova'||pool[0]==='field'||pool.includes('extra')&&!consumables.includes(pool[0])))result.push(pool.shift());
- while(result.length<3)result.push(draw());
- return result;
-}
+let down=null;
+$('aim').onpointerdown=e=>{
+ if(!e.isPrimary||e.button!==0||busy||stale)return;
+ down={id:e.pointerId,x:e.clientX,y:e.clientY,k:kind};
+ $('aim').setPointerCapture(e.pointerId);aim(e);
+};
+$('aim').onpointermove=e=>{
+ if(!down||down.id!==e.pointerId)return;
+ if(kind&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>12)down=null;
+ else aim(e);
+};
+$('aim').onpointercancel=()=>{down=null};
+$('aim').onpointerup=e=>{
+ const d=down;down=null;
+ if(!kind||!d||d.id!==e.pointerId||d.k!==kind||Math.hypot(e.clientX-d.x,e.clientY-d.y)>12)return;
+ const r=$('aim').getBoundingClientRect();
+ shoot([(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]);
+};
 const sheet=$('sheet'),pane=$('pane');
 function openSheet(html){pane.innerHTML=html;if(!sheet.open)sheet.showModal()}
 function launch(note){
@@ -430,19 +576,17 @@ function retryLevel(){
  if(stale||!run.done||!run.opening)return;
  run.score-=run.stage;run.fallen-=run.stageFallen;
  run.deck=run.opening.deck;run.ammo=run.opening.ammo.slice();
+ run.effects={...run.opening.effects};run.bonus=0;
  run.done=false;run.retries++;run.stage=run.stageFallen=run.shots=0;
  launch('保留數獨進度 · 重試加送 '+Math.min(3,run.retries)+' 次投幣');
 }
 function advance(k){
  if(stale||busy||!cleared()||!run.choices.includes(k))return;
- run.temp=consumables.includes(k)?k:null;
- if(!run.temp)run.cards.push(k);
+ grant(k);
  run.round++;run.stage=run.stageFallen=run.shots=run.retries=0;
  run.choices=[];run.grid=puzzle()[0];run.opening=null;
  if(sparse(run.round)||sparse(run.round-1)||run.deck.length<46||run.deck.length>60)run.deck=[];
- for(const i of [1,2])run.ammo[i]+=run.cards.includes('forge')?2:1;
- if(k==='magnetBox')run.ammo[1]+=2;
- if(k==='burstBox')run.ammo[2]+=2;
+
  sound(990,.34);launch((sparse(run.round)?'少幣挑戰':'第 '+run.round+' 關')+' · '+perks[k][1]+' 已生效');
 }
 function settleLevel(){
@@ -453,13 +597,6 @@ function settleLevel(){
  save();refresh();
  if(run.done||run.choices.length)setTimeout(()=>{if(!busy&&!sheet.open)modal()},300);
 }
-function card(k){
- const [icon,title,description,frame]=perks[k];
- const mark=frame?'<svg aria-hidden="true"><use href="#'+(frame==='dual'?'star':frame)+'"/></svg>':icon;
- const tag=({mag:'磁力',burst:'爆破',dual:'雙幣'})[frame];
- const duration=consumables.includes(k)?k==='extra'?'單關':'補給':'永久';
- return '<button class="option '+(frame||'basic')+'" data-perk="'+k+'"><i class="sigil">'+mark+'</i><span><b>'+title+'</b><em>'+(tag?tag+' · ':'')+duration+'</em><small>'+description+'</small></span></button>';
-}
 function modal(){
  if(run.done){
   openSheet('<div class="micro">第 '+run.round+' 關 · '+run.stage+' / '+goal()+' 分</div><h2>還差 '+(goal()-run.stage)+' 分</h2><p>重試會還原本關的台面和庫存，保留卡片及數獨進度。本關分數重新計算。</p><button class="primary" id="again">重試本關 · 加送 '+Math.min(3,run.retries+1)+' 次投幣</button><button id="close">看看台面</button>');
@@ -467,12 +604,12 @@ function modal(){
  }
  if(!run.choices.length)return;
  const next=run.round+1;
- openSheet('<div class="micro">第 '+run.round+' 關通過　'+run.stage+' / '+goal()+' 分</div><h2>選一張卡進入第 '+next+' 關</h2><p>'+(sparse(next)?'少幣挑戰 · 38 枚開局<br>':'')+'目標 '+target(next)+' 分　·　數獨 '+blanks(next)+' 格</p>'+run.choices.map(card).join(''));
+ openSheet('<div class="micro">第 '+run.round+' 關通過　'+run.stage+' / '+goal()+' 分</div><h2>選一張卡進入第 '+next+' 關</h2><p>'+(sparse(next)?'少幣挑戰 · 38 枚開局<br>':'')+'目標 '+target(next)+' 分　·　數獨 '+blanks(next)+' 格</p>'+run.choices.map(k=>card(k)).join(''));
  pane.querySelectorAll('.option').forEach(b=>b.onclick=()=>advance(b.dataset.perk));
 }
+$('library').onclick=catalog;
 $('help').onclick=()=>{
- const effects=[...run.cards,run.temp].filter(Boolean).map(k=>'<p><b>'+perks[k][1]+'</b>　'+perks[k][2]+'</p>').join('');
- openSheet('<h2>怎麼玩？</h2><div class="instructions"><p>完成數獨並達到本關推幣目標即可三選一。第 1 關 30 分，之後每關加 5 分，最高 100 分。每逢第 10、20、30 關等，台面只放 38 枚，下一關恢復 54 枚。</p><p>左右拖曳瞄準，選幣後按投入。掉幣得 10 分，粉紅熱區得 15 分。磁力幣吸攏硬幣，爆破幣把它們彈開。下一關兩種特殊幣各補 1 枚，庫存可累積。</p><p>開局先送 1 次，數獨每填對 4 格或填完最後一組再投 1 次。每行、每列和每個 2 行 × 3 欄粗框都要各有 1 到 6。可按「自動填完」試玩。</p><p>永久卡保留到重新開始。每次結算和選卡後自動存檔。投幣中離開會回到投幣前。</p>'+effects+'</div><button class="primary" id="close">繼續玩</button><button id="reset">從第 1 關重玩</button><a href="https://godotengine.org/license/" target="_blank" rel="noopener">Godot Engine · MIT License</a>');
+ openSheet('<h2>怎麼玩？</h2><div class="instructions"><p>完成數獨並達到本關目標即可三選一。目標從 30 分起，每關加 5 分，最高 100 分。每 10 關挑戰少幣台。</p><p>金幣用滑桿瞄準再投入。磁力幣會吸攏，爆破幣會彈開。先選特殊幣，再點台面框內的落點。掉幣 10 分，粉紅熱區 15 分。每關特殊幣各補 1 枚。</p><p>每行、每列和 2 行 × 3 欄的粗框各有 1 到 6。每填對 4 格或完成最後一組多投 1 次。先選空格，再按「二選」或「透視」取得線索，自己填入數字。</p><p>卡片和進度自動儲存在這個瀏覽器。試玩與闖關存檔分開，投幣中離開會回到投幣前。</p></div><button class="primary" id="close">繼續玩</button><button id="reset">從第 1 關重玩</button><a href="'+(practice?'./':'?practice=1')+'">'+(practice?'返回一般闖關':'進入試玩模式（可自動填完）')+'</a><a href="https://godotengine.org/license/" target="_blank" rel="noopener">Godot Engine · MIT License</a>');
  $('close').onclick=()=>sheet.close();$('reset').disabled=busy;
  $('reset').onclick=()=>{openSheet('<h2>從第 1 關重玩？</h2><p>會清除本次闖關進度及卡片，保留最高分。</p><button id="confirm">重新開始</button><button class="primary" id="cancel">取消</button>');$('cancel').onclick=()=>sheet.close();$('confirm').onclick=restart};
 };
@@ -485,12 +622,26 @@ window.StarArcade={
  connectGame(fn){send=fn;setTimeout(()=>cmd('start'),0)},
  event(name,payload){
   const v=JSON.parse(payload);
+  if(name==='zone')$('zone').setAttribute('points',v.map(([x,y])=>[x*1000,y*1000].join(',')).join(' '));
+  if(name==='outside'){
+   busy=false;tell('請點亮框內的台面，這次沒有扣幣');refresh();
+  }
+  if(name==='shot'){
+   if(kind){
+    run.ammo[kind]--;
+    const mark=document.createElement('i');mark.className='pin';
+    mark.style.cssText='left:'+v[1][0]*100+'%;top:'+v[1][1]*100+'%;color:'+(kind===1?'#59faff':'#ff935d');
+    $('fx').append(mark);setTimeout(()=>mark.remove(),650);
+   }
+   run.shots++;sound(620);tell(types[kind]+'落台中…');
+   $('save').textContent='結算後自動儲存';refresh();
+  }
   if(name==='ready'){
    const initial=!$('loading').hidden;
    $('loading').hidden=true;
    if(initial)tell(resumed?'已恢復上次的台面與卡片':'完成數獨並推滿 '+goal()+' 分，即可抽卡');
    run.deck=v;busy=false;kind=0;
-   if(!run.opening)run.opening={deck:v,ammo:run.ammo.slice()};
+   if(!run.opening)run.opening={deck:v,ammo:run.ammo.slice(),effects:{...run.effects}};
    if(!solved()&&run.stage>=goal())tell('分數達標！填完數獨即可抽卡',true);
    settleLevel();
    setTimeout(()=>{if(!busy)cmd('aim')},0);
@@ -498,14 +649,14 @@ window.StarArcade={
   if(name==='pulse'){sound(v===1?996:138,.38,.075);tell(v===1?'磁力啟動 ・ 聚攏中':'爆破啟動 ・ 衝擊波',true)}
   if(name==='effect'){affected=v;tell((chosen===1?'磁力吸引':'爆破衝擊')+' ・ 影響 '+v+' 枚',true)}
   if(name==='fall'){
-   const [x,pts,hot,n]=v;run.stage+=pts;run.stageFallen++;run.score+=pts;run.fallen++;impact+=pts;
+   const [x,base,hot,n]=v,pts=scoreCoin(base,hot,n,chosen);run.stage+=pts;run.stageFallen++;run.score+=pts;run.fallen++;impact+=pts;
    sound(hot?1320:790+Math.min(n,7)*59);float(x,pts,hot,n);
    if(n===1&&navigator.vibrate&& !muted)try{navigator.vibrate(16)}catch{}
    tell('掉落 '+n+' 枚 ・ +'+impact+' 分',true);refresh();
   }
   if(name==='settled'){
-   const [n,total,count]=v;
-   tell((chosen?types[chosen]+'影響 '+count+' 枚 ・ ':'')+'掉落 '+n+' 枚　+'+total+' 分',n>0);
+   const [n,base,count]=v,bonus=consumeShot(n,chosen);
+   tell((bonus?bonus+' · ':chosen?'影響 '+count+' 枚 · ':'')+'掉落 '+n+' 枚　+'+impact+' 分',n>0||!!bonus);
   }
  }
 };
@@ -515,7 +666,7 @@ function fail(err){
 }
 refresh();
 try{
- const engine=new Engine({canvas:$('canvas'),canvasResizePolicy:0,executable:'index',mainPack:'levels.pck',focusCanvas:false,fileSizes:{'index.wasm':32012415,'levels.pck':20300}});
+ const engine=new Engine({canvas:$('canvas'),canvasResizePolicy:0,executable:'index',mainPack:'touch.pck',focusCanvas:false,fileSizes:{'index.wasm':32012415,'touch.pck':21340}});
  if(Engine.getMissingFeatures({threads:false}).length)throw Error('WebGL 2 or WebAssembly not available');
  engine.startGame({onProgress:(n,t)=>{if(t>0){$('progress').value=n/t;$('loadText').textContent=n>=t?'正在啟動機台…':'載入機台 '+Math.round(100*n/t)+'%'}}}).catch(fail);
 }catch(err){fail(err)}</script>
