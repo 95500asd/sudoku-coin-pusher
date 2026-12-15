@@ -1,0 +1,1843 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#181634">
+<title>數獨 × 推幣機</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden],.hide{display:none!important}
+:root{font:15px/1.35 "Segoe UI","Microsoft JhengHei",system-ui,sans-serif;color:#faf8ff;background:#171531;--mint:#75f4d8;--yellow:#ffda6a}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 17%,#453887,transparent 62%),radial-gradient(#ffffff0b 1px,transparent 1.2px) center/17px 17px,#171531}
+button,a{display:grid;place-items:center;border:0;color:inherit;background:#393263;font:inherit;font-weight:700;border-radius:13px;cursor:pointer;padding:0;touch-action:manipulation;user-select:none;text-decoration:none}
+button:active:enabled,a:active{transform:translateY(2px)}
+button:disabled{cursor:default}
+:focus-visible{outline:3px solid #f99c36;outline-offset:1px}
+h1,h2,h3,p{margin:0}
+.app{margin:auto;width:min(100%,460px);height:100vh;height:100dvh;max-height:970px;min-height:605px;display:flex;flex-direction:column;padding:max(5px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom));gap:10px}
+header,.brand,.stats,.heading,.chips{display:flex;align-items:center;gap:8px}
+header{flex:none;min-height:42px;padding:0 2px}
+h1{font-size:19px;letter-spacing:.02em}
+.gold,.medal{display:grid;place-items:center;color:#fffbab;font-style:normal;background:linear-gradient(135deg,#ffc721,#f49415);border:3px solid #ffe482;box-shadow:0 3px #c86919,inset 0 2px #ec8622,0 3px 9px #ffb70045;text-shadow:0 1px #b96013;width:30px;height:30px;border-radius:50%;transform:rotate(-12deg)}
+#saveStatus{font-size:12px;color:var(--mint);margin-left:auto;max-width:40%}
+#help{width:40px;height:40px;background:#ffffff12;box-shadow:inset 0 0 0 1px #ffffff29;font-size:21px;border-radius:50%}
+.machine{background:linear-gradient(155deg,#403981,#282454);box-shadow:inset 0 1px 0 #9786ed,0 4px #100f27,0 8px 15px #12102440;border-radius:22px;padding:7px 10px 12px;display:flex;flex-direction:column;min-height:min-content;flex:1}
+.stats{padding:0 4px;min-height:26px;gap:14px;font-size:12px;color:#d6d0ff;font-variant-numeric:tabular-nums}
+.score{color:var(--yellow);font-weight:bold;font-size:14px}
+#vScore{font-size:19px}
+#turn{color:var(--yellow)}
+#pill{margin-left:auto;color:var(--mint);font-weight:bold}
+#pill:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:5px;vertical-align:2px}
+#pill.busy{color:var(--yellow)}
+.cv-wrap{position:relative;min-height:110px;flex:1;margin:3px 0 7px;overflow:hidden;border-radius:14px;background:radial-gradient(ellipse at bottom,#433d87,#191737 78%)}
+canvas{position:absolute;inset:0;touch-action:pan-y;display:block}
+.ports{display:grid;grid-template-columns:repeat(3,1fr) 1.13fr;gap:6px}
+.port,.ink,.key,.actions>*{min-height:44px}
+.port,.ink{display:flex;justify-content:center;align-items:center;background:#49447e;color:#f9f7ff;box-shadow:inset 0 1px #ffffff2b,0 3px #1d1b40;font-size:14px;gap:5px}
+.port small{font-size:14px;color:var(--yellow)}
+.port.on{background:#66edd6;color:#132e43;box-shadow:0 3px #1e938e,inset 0 2px #b8ffef}
+.port.on small{color:inherit}
+.port.empty:not(.on){opacity:.65}
+.ink{font-size:16px;color:#522808;background:linear-gradient(#ffdf72,#ffbb49);box-shadow:inset 0 2px #fff0b6,0 3px #c46a32}
+.ink:before{content:"↓";font-size:18px}
+.ink:disabled{filter:grayscale(.65);opacity:.65}
+.chips{flex:1;gap:4px;max-width:189px}
+.chip{flex:auto;min-height:38px;padding:0 5px;background:#171632;font-size:13px;color:#dedbff}
+.chip.on{color:var(--yellow);box-shadow:inset 0 0 0 2px currentColor}
+#boardCard{background:#f2f1ff;color:#211c4b;border-radius:23px;box-shadow:inset 0 2px white,0 4px #bbb5e5,0 8px 24px #08072240;padding:10px 13px 13px;flex:none}
+.heading{margin:0 auto 8px;font-size:13px;min-height:23px}
+h2{font-size:16px;outline:none}
+#mode:not(:empty),#currentUpgrade{border-radius:8px;color:#6540ae;background:#e5dbff;padding:3px 6px;font-weight:bold;font-size:12px}
+#currentUpgrade:not([hidden])+#mode{display:none}
+progress{accent-color:#7552e1;width:24%;margin-left:auto;border:none;height:8px;border-radius:10px;overflow:hidden}
+progress::-webkit-progress-bar{background:#dcd8f2}
+progress::-webkit-progress-value{background:#7955e0;border-radius:10px}
+#vFilled{font-weight:800;color:#6040bf}
+.board,.keys{display:grid;grid-template-columns:repeat(6,1fr)}
+.board{margin:auto;width:min(100%,37dvh,350px);min-width:min(100%,228px);aspect-ratio:1;background:#a29dc6;border:2px solid #483e79;border-radius:14px;overflow:hidden;gap:1px;grid-template-rows:repeat(6,1fr)}
+.cell,.key{border-radius:0;background:#fff;color:#241e51;font-size:clamp(19px,2.95dvh,27px);font-weight:700;line-height:1;font-family:"Trebuchet MS",system-ui,sans-serif}
+.cell.bl{border-left:2px solid #50447f}
+.cell.bt{border-top:2px solid #50447f}
+.cell:not(.given,.mine){background:#e4dfff;box-shadow:inset 0 0 0 3px #f6f4ff}
+.cell:not(.given,.mine):after{content:"";width:6px;height:6px;background:#9682e4;border-radius:50%}
+.cell.peer{background:#d7fcf7}
+.cell.mine{color:#6037c5;background:#f3f0ff}
+.cell.sel:not(.given,.mine){background:#7a55e4}
+.cell.sel:after{background:white!important}
+.cell.bad:not(.given,.mine){background:#ff938d}
+#boardMessage{text-align:center;color:#514875;min-height:30px;padding:6px 0;font-size:13px;font-weight:600}
+.keys,.actions{gap:7px}
+.key{border-radius:12px;background:#7151db;box-shadow:inset 0 1px #ab94f6,0 3px #4327a2;color:white}
+.key:disabled{color:#514486;background:#dfdaf9;box-shadow:0 3px #c2bee7}
+.actions{display:grid;grid-template-columns:1fr 1fr;margin-top:11px}
+.actions>*{background:#e2dbff;color:#5338a0;font-size:15px}
+#quick,#resume{background:linear-gradient(115deg,#7656e8,#5838c5);color:white;box-shadow:0 3px #422692}
+#one:disabled{opacity:.5}
+.sr{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+.choosing{overflow:hidden}
+#upgradePanel{position:fixed;inset:0;z-index:10;display:grid;place-items:center;overflow:auto;padding:18px 12px;background:#100c31c9;backdrop-filter:blur(6px)}
+.sheet,dialog{width:min(100%,390px);padding:22px 18px;border-radius:26px;border:none;background:linear-gradient(#ebe4ff,#fff);color:#302256;box-shadow:0 14px 50px #08072766}
+.sheet{text-align:center}
+.medal{width:52px;height:52px;margin:0 auto 14px;font-size:30px}
+h3{font-size:24px;outline:none}
+.sheet p{margin:5px 0 15px;color:#665a88}
+#upgradeHint{margin:16px 0 0;font-size:14px}
+.upgrade-option{display:flex;text-align:left;background:white;width:100%;padding:14px 12px;margin-top:10px;gap:12px;border:1px solid #ded8f6;box-shadow:0 3px #e5e2f8}
+.upgrade-option:disabled{opacity:.55}
+.upgrade-icon{flex:0 0 44px;text-align:center;line-height:44px;color:#fff;background:#7351d8;border-radius:15px;font-size:25px}
+.upgrade-option:nth-child(2) .upgrade-icon{background:#ed6851}
+.upgrade-option:nth-child(3) .upgrade-icon{background:#0d928b}
+.upgrade-option strong{font-size:17px}
+.upgrade-option small{display:block;margin-top:4px;color:#655b87;font-size:13px}
+dialog{width:min(94%,390px);max-height:90dvh}
+dialog::backdrop{background:#100c31c9}
+dialog p,.summary{font-size:14px;margin:12px 0;line-height:1.55}
+dialog b{color:#5939a9}
+#resume{width:100%;min-height:45px}
+#debug{background:#282453;padding:16px}
+#debug button{padding:8px;margin:5px}
+#debug pre{white-space:pre-wrap}
+@media(max-height:790px){
+ .app{gap:7px;padding-top:max(3px,env(safe-area-inset-top))}
+ #boardCard{padding:7px 10px 10px}
+ .heading{margin-bottom:5px}
+ .machine{padding:4px 8px 9px}
+ #boardMessage{min-height:25px;padding:4px 0;font-size:12px}
+ .actions{margin-top:8px}
+ .cv-wrap{margin:1px 0 5px;min-height:96px}
+ .board{width:min(100%,36dvh)}
+}
+@media(max-width:355px){
+ .app{padding-left:6px;padding-right:6px}
+ .stats{gap:6px;font-size:11px}
+ .port,.port small{font-size:13px}
+ .heading{gap:5px}
+ .actions>*{font-size:14px}
+ h1{font-size:16px}
+}
+@media(max-height:650px) {
+ .app{gap:5px;padding-bottom:max(6px,env(safe-area-inset-bottom))}
+ .board{min-width:210px;width:35dvh}
+ .actions>*{min-height:40px}
+ .cv-wrap{min-height:87px}
+ .heading{min-height:21px;margin-bottom:4px}
+ #boardMessage{font-size:11px}
+ .chip{min-height:34px}
+}
+@media(max-width:360px){
+ .stats{gap:6px}
+ .chip{font-size:12px;padding:0 4px}
+}
+
+</style>
+</head>
+<body>
+
+<main class="app">
+  <header>
+    <div class="brand"><i class="gold">★</i><h1>數獨推幣機</h1></div>
+    <span id="saveStatus" role="status">讀取中</span>
+    <button id="help" aria-label="玩法與設定">?</button>
+  </header>
+  <section class="machine" aria-label="推幣台">
+    <div class="stats">
+      <span class="score">★ <b id="vScore">0</b> 分</span>
+      <span>台面 <b id="vTable"></b></span>
+      <span id="turn"></span>
+      <div id="chips" class="chips hide"></div>
+      <span id="pill" role="status"></span>
+    </div>
+    <div class="cv-wrap"><canvas id="cv" aria-label="推幣台，可左右拖曳瞄準後放開投幣"></canvas></div>
+    <div class="ports" id="ports"></div>
+
+    <span id="msg" class="sr" aria-live="polite"></span>
+  </section>
+  <section id="boardCard">
+    <div class="heading">
+      <h2 id="boardTitle" tabindex="-1"><span id="roundLabel"></span></h2>
+      <span id="currentUpgrade" hidden></span><span id="mode"></span>
+      <progress id="progress" value="0" max="12"></progress><b id="vFilled"></b>
+    </div>
+    <div class="board" id="board" role="group" aria-label="六乘六數獨盤"></div>
+    <p id="boardMessage" aria-live="polite"></p>
+    <div class="keys" id="keys" role="group" aria-label="數字鍵"></div>
+    <div class="actions"><button id="one">✧ 幫我填一格</button><button id="quick">快速試玩 »</button></div>
+    <section id="upgradePanel" role="dialog" aria-modal="true" aria-labelledby="upgradeTitle" hidden>
+      <div class="sheet">
+        <div class="medal">★</div>
+        <h3 id="upgradeTitle">第一盤完成！</h3>
+        <p>選一項升級，挑戰第二盤</p>
+        <div id="upgradeChoices"></div>
+        <p id="upgradeHint" role="status"></p>
+      </div>
+    </section>
+  </section>
+  <dialog id="guide" aria-labelledby="guideTitle">
+    <h3 id="guideTitle">怎麼玩？</h3>
+    <p><b>① 先試著投幣</b><br>選左、中、右口，再按「投入」。推下硬幣就得分，落在亮色區還有加分。</p>
+    <p><b>② 填數字賺幣</b><br>點空格再按數字。每一橫排、直排和粗框內的 2 行 × 3 欄都要有 1 到 6，各出現一次。卡住就按「幫我填一格」。</p>
+    <p><b>③ 選升級，再玩一盤</b><br>每兩欄對應一個投幣口，填對兩格得一枚，最多存三枚。第一盤完成後三選一，台面、庫存與分數都保留。</p>
+    <p id="saveTip"></p>
+    <div class="summary">掉幣 <b id="vFallen"></b>　熱區 <b id="vHot"></b> × <b id="vHotN"></b> 枚　錯誤 <b id="vErr"></b></div>
+    <button id="resume">繼續玩</button>
+    <div class="actions"><button id="restart">重新開始</button><a id="switchMode" href="?demo=1">快速試玩</a></div>
+  </dialog>
+  <div hidden><span id="vMag"></span><span id="vBlast"></span><span id="vMark"></span><div id="rprog"></div><div id="legend"></div></div>
+  <section id="debug" hidden>
+    <details class="dbg">
+      <summary>除錯面板</summary>
+      <div id="sliders"></div>
+      <label class="chk"><input type="checkbox" id="jit"> 啟用投幣偏移（位置 ±6、初速 ±10，受種子控制）</label>
+      <div class="row" style="grid-template-columns:96px 1fr auto">
+        <span>種子</span><span><input type="number" id="seed" value="1"></span>
+        <button class="btn ghost" id="btnReset" style="min-height:36px">全部重設</button>
+      </div>
+      <div class="btns">
+        <button class="btn ghost" id="fill0">模擬填對 2 格・左</button>
+        <button class="btn ghost" id="fill1">模擬填對 2 格・中</button>
+        <button class="btn ghost" id="fill2">模擬填對 2 格・右</button>
+      </div>
+      <div class="btns">
+        <button class="btn ghost" id="addMag">＋磁力幣</button>
+        <button class="btn ghost" id="addBlast">＋爆破幣</button>
+        <button class="btn ghost" id="addMark">＋印記幣（效果尚未實作）</button>
+      </div>
+      <div class="btns">
+        <button class="btn" id="btnRepro">重現性測試（3 次）</button>
+        <button class="btn" id="btnStab">穩定性測試（200 種子）</button>
+      </div>
+      <div class="hint">測試腳本：左→中→右各投 3 輪（各口庫存補到 3），每次投幣後機台自動推板，共 9 次；強制啟用偏移，使用目前滑桿參數。</div>
+      <pre class="out" id="out">尚未執行</pre>
+    </details>
+  </section>
+
+</main>
+<script>
+(function (g) {
+  const SP = (g.SP = g.SP || {});
+  // 所有可調參數集中於此。單位：邏輯單位(u)、秒(s)。
+  SP.CFG = {
+    // 台面（俯視邏輯座標；y=0 為後方推板側，y=H 為前緣掉幣處）
+    W: 300,
+    H: 228,
+    coinR: 14,
+
+    // 固定步長
+    step: 1 / 60,
+    substeps: 2,
+    iterations: 4, // 每子步碰撞迭代次數
+
+    // 推板（一次一個完整來回，不排隊）
+    pusherMin: 50,
+    pusherTravel: 80,
+    pusherPeriod: 2.4,
+
+    // 摩擦與碰撞（地面採固定減速度，避免幣被推後無限滑行）
+    floorDecel: 420, // u/s^2
+    vStop: 3, // 低於此速度視為靜止
+    restitution: 0.1,
+    coinFriction: 0.3,
+    restSteps: 30, // 連續靜止子步數 → 視為穩定
+
+    // 投幣口（正式預設：偏移全為 0）
+    dropXs: [50, 150, 250],
+    dropY: 70,
+    jitterOn: false, // 除錯面板可啟用，受固定種子控制
+    posJitter: 6,
+    velJitter: 10,
+
+    // 預置 25 枚普通幣（7/6/7/5 六角緊密排列）
+    preset: { rows: [7, 6, 7, 5], dx: 30, dy: 26, y0: 140, cx: 150 },
+
+    // 資源
+    tableCap: 60,
+    stockCap: 3,
+    stockStart: [1, 1, 1], // 左、中、右投幣口起始普通幣
+
+    // 自動流程（單位：1/60 秒的幀數）
+    landTicks: 24, // 硬幣落台最短時間
+    specialTicks: 20, // 特殊效果後最短等待
+    // 特殊幣一次性效果（初版，未調校）
+    magnet: { radius: 80, speed: 90 },
+    blast: { radius: 70, speed: 160 },
+
+    // 熱區：前緣深度比例 × 寬度區間
+    hotDepth: 0.2,
+    hotMult: 1.5,
+    hotWidth: 90,
+    hotCx: 150,
+    baseScore: 1,
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+(function (g) {
+  const SP = (g.SP = g.SP || {});
+
+  function mulberry32(a) {
+    const next = function () {
+      a |= 0;
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    next.state = () => a >>> 0;
+    return next;
+  }
+  SP.mulberry32 = mulberry32;
+
+  class Sim {
+    constructor(cfg, seed) {
+      this.cfg = cfg;
+      this.reset(seed == null ? 1 : seed);
+    }
+
+    reset(seed) {
+      const c = this.cfg;
+      this.seed = seed >>> 0;
+      this.rng = mulberry32(this.seed);
+      this.coins = [];
+      this.nextId = 1;
+      this.events = [];
+      this.pusher = { active: false, n: 0, face: c.pusherMin, vel: 0 };
+      this.restCount = 999;
+      this.frame = 0;
+      this.spawnPreset();
+    }
+
+    // 預置硬幣：六角晶格（奇偶列錯開半格），保證生成後互不重疊，開局不需碰撞修正
+    spawnPreset() {
+      const p = this.cfg.preset;
+      p.rows.forEach((cnt, i) => {
+        const mid = Math.floor(cnt / 2);
+        for (let k = 0; k < cnt; k++) {
+          const x = p.cx + (k - mid) * p.dx + (i % 2) * (p.dx / 2);
+          const y = p.y0 + i * p.dy;
+          this.addCoin('normal', x, y, 0, 0);
+        }
+      });
+      this.presetMinDist = this.minCoinDistance();
+    }
+
+    minCoinDistance() {
+      let m = Infinity;
+      const cs = this.coins;
+      for (let i = 0; i < cs.length; i++)
+        for (let j = i + 1; j < cs.length; j++) m = Math.min(m, Math.hypot(cs[i].x - cs[j].x, cs[i].y - cs[j].y));
+      return m;
+    }
+
+    addCoin(type, x, y, vx, vy) {
+      const coin = { id: this.nextId++, type, x, y, vx, vy, born: this.frame - 999 };
+      this.coins.push(coin);
+      return coin;
+    }
+
+    // 投幣：偏移預設 0；啟用時使用固定種子的 rng（固定抽取順序：位置、速度）
+    drop(port, type, aimX) {
+      const c = this.cfg;
+      let x = aimX == null ? c.dropXs[port] : aimX;
+      let vx = 0;
+      if (c.jitterOn) {
+        x += (this.rng() * 2 - 1) * c.posJitter;
+        vx = (this.rng() * 2 - 1) * c.velJitter;
+      }
+      x = Math.min(c.W - c.coinR, Math.max(c.coinR, x));
+      const coin = this.addCoin(type, x, c.dropY, vx, 0);
+      coin.born = this.frame;
+      this.restCount = 0;
+      return coin;
+    }
+
+    // 特殊幣一次性效果：以速度脈衝作用於周圍的幣（固定順序，可重現）
+    applySpecial(coin) {
+      const c = this.cfg;
+      const P = c[coin.type];
+      if (!P) return false;
+      for (const o of this.coins) {
+        if (o === coin) continue;
+        const dx = o.x - coin.x;
+        const dy = o.y - coin.y;
+        const d = Math.hypot(dx, dy);
+        if (d > P.radius || d < 1e-6) continue;
+        const f = 1 - d / P.radius;
+        const dir = coin.type === 'magnet' ? -1 : 1; // 磁力：拉向；爆破：推離
+        o.vx += (dir * dx / d) * P.speed * f;
+        o.vy += (dir * dy / d) * P.speed * f;
+      }
+      this.restCount = 0;
+      return true;
+    }
+
+    startPush() {
+      if (this.pusher.active) return false;
+      this.pusher.active = true;
+      this.pusher.n = 0;
+      return true;
+    }
+
+    get settled() {
+      return !this.pusher.active && this.restCount >= this.cfg.restSteps;
+    }
+
+    tick() {
+      for (let s = 0; s < this.cfg.substeps; s++) this.sub();
+      this.frame++;
+    }
+
+    sub() {
+      const c = this.cfg;
+      const h = c.step / c.substeps;
+      const r = c.coinR;
+      const D = r * 2;
+      const D2 = D * D;
+      const e = c.restitution;
+      const mu = c.coinFriction;
+      const coins = this.coins;
+      const n = coins.length;
+      const P = this.pusher;
+
+      // 1) 推板（以整數子步計時，保證可重現）
+      if (P.active) {
+        const nEnd = Math.round(c.pusherPeriod / h);
+        P.n++;
+        if (P.n >= nEnd) {
+          P.active = false;
+          P.n = 0;
+          P.face = c.pusherMin;
+          P.vel = 0;
+        } else {
+          const T = nEnd * h;
+          const ph = (2 * Math.PI * P.n) / nEnd;
+          P.face = c.pusherMin + (c.pusherTravel * (1 - Math.cos(ph))) / 2;
+          P.vel = ((c.pusherTravel * Math.PI) / T) * Math.sin(ph);
+        }
+      }
+
+      // 2) 積分 + 地面減速
+      for (let i = 0; i < n; i++) {
+        const a = coins[i];
+        a.x += a.vx * h;
+        a.y += a.vy * h;
+        const sp = Math.hypot(a.vx, a.vy);
+        if (sp > 0) {
+          const ns = sp - c.floorDecel * h;
+          if (ns <= c.vStop) {
+            a.vx = 0;
+            a.vy = 0;
+          } else {
+            const k = ns / sp;
+            a.vx *= k;
+            a.vy *= k;
+          }
+        }
+      }
+
+      // 3) 碰撞求解
+      for (let it = 0; it < c.iterations; it++) {
+        for (let i = 0; i < n; i++) {
+          const a = coins[i];
+          for (let j = i + 1; j < n; j++) {
+            const b = coins[j];
+            const dx = b.x - a.x;
+            if (dx > D || dx < -D) continue;
+            const dy = b.y - a.y;
+            if (dy > D || dy < -D) continue;
+            const d2 = dx * dx + dy * dy;
+            if (d2 >= D2) continue;
+            let dist = Math.sqrt(d2);
+            let nx = 1;
+            let ny = 0;
+            if (dist > 1e-6) {
+              nx = dx / dist;
+              ny = dy / dist;
+            } else dist = 0;
+            const corr = (D - dist) / 2;
+            a.x -= nx * corr;
+            a.y -= ny * corr;
+            b.x += nx * corr;
+            b.y += ny * corr;
+            const rvx = b.vx - a.vx;
+            const rvy = b.vy - a.vy;
+            const vn = rvx * nx + rvy * ny;
+            if (vn < 0) {
+              const jn = (-(1 + e) * vn) / 2;
+              a.vx -= jn * nx;
+              a.vy -= jn * ny;
+              b.vx += jn * nx;
+              b.vy += jn * ny;
+              const tx = -ny;
+              const ty = nx;
+              const vt = rvx * tx + rvy * ty;
+              let jt = -vt / 2;
+              const maxF = mu * jn;
+              if (jt > maxF) jt = maxF;
+              else if (jt < -maxF) jt = -maxF;
+              a.vx -= jt * tx;
+              a.vy -= jt * ty;
+              b.vx += jt * tx;
+              b.vy += jt * ty;
+            }
+          }
+        }
+        // 牆與推板
+        const lim = c.W - r;
+        for (let i = 0; i < n; i++) {
+          const a = coins[i];
+          if (a.x < r) {
+            a.x = r;
+            if (a.vx < 0) a.vx = -a.vx * e;
+          } else if (a.x > lim) {
+            a.x = lim;
+            if (a.vx > 0) a.vx = -a.vx * e;
+          }
+          const minY = P.face + r;
+          if (a.y < minY) {
+            a.y = minY;
+            if (a.vy < P.vel) a.vy = P.vel;
+          }
+        }
+      }
+
+      // 4) 掉幣判定與靜止計數
+      let moving = false;
+      let fell = false;
+      const hw = c.hotWidth / 2;
+      for (let i = 0; i < n; i++) {
+        const a = coins[i];
+        if (a.y >= c.H) {
+          const hot = Math.abs(a.x - c.hotCx) <= hw;
+          const port = a.x < c.W / 3 ? 0 : a.x < (c.W * 2) / 3 ? 1 : 2;
+          this.events.push({ id: a.id, type: a.type, x: a.x, hot, port });
+          a.dead = true;
+          fell = true;
+        } else if (a.vx !== 0 || a.vy !== 0) moving = true;
+      }
+      if (fell) this.coins = coins.filter((a) => !a.dead);
+      this.restCount = moving ? 0 : this.restCount + 1;
+    }
+  }
+
+  SP.Sim = Sim;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+(function (g) {
+  const SP = (g.SP = g.SP || {});
+
+  const LABELS = {
+    idle: '可投幣',
+    landing: '硬幣落台中',
+    special: '特殊效果發動中',
+    pushing: '推板運作中',
+    settling: '等待台面穩定',
+  };
+
+  // 單向資料流：數獨端只呼叫 addCorrect（得幣）；物理端只回報掉幣事件並計分。
+  // 投幣後由 Game 狀態機自動執行：落台 → 穩定 → (特殊效果) → 推板一次 → 穩定 → 回到可投幣。
+  class Game {
+    constructor(cfg, seed) {
+      this.cfg = cfg;
+      this.baseHotCenter = cfg.hotCx;
+      this.sim = new SP.Sim(cfg, seed);
+      this.onFall = null;
+      this.reset(seed == null ? 1 : seed);
+    }
+
+    reset(seed) {
+      const c = this.cfg;
+      c.hotCx = this.baseHotCenter;
+      this.upgrade = null;
+      this.sim.reset(seed);
+      this.stock = c.stockStart.slice(); // 各口普通幣庫存，上限 stockCap
+      this.special = { magnet: 0, blast: 0, mark: 0 }; // 特殊幣庫（除錯發放）
+      this.regionCorrect = [0, 0, 0]; // 各區累計正確落子數
+      this.lostCoins = 0; // 滿口時未得到的幣
+      this.score = 0;
+      this.stats = { fallen: 0, hot: 0, byPort: [0, 0, 0], dropped: 0 };
+      this.phase = 'idle';
+      this.phaseTicks = 0;
+      this.pending = null;
+      this.turn = { fell: 0, score: 0 };
+      this.turnDone = false;
+    }
+
+    get tableCount() {
+      return this.sim.coins.length;
+    }
+
+    setPhase(p) {
+      this.phase = p;
+      this.phaseTicks = 0;
+    }
+
+    phaseLabel() {
+      if (this.phase === 'idle') return this.turnDone ? '台面穩定・可投幣' : '可投幣';
+      return LABELS[this.phase];
+    }
+
+    canDrop() {
+      return this.phase === 'idle';
+    }
+
+    // 數獨端：該區又填對 1 格；每 2 格 → 1 幣進該口庫存；滿口不鎖區，只是不得幣
+    addCorrect(port) {
+      this.regionCorrect[port]++;
+      if (this.regionCorrect[port] % 2 !== 0) return { coin: false };
+      if (this.stock[port] < this.cfg.stockCap) {
+        this.stock[port]++;
+        return { coin: true };
+      }
+      this.lostCoins++;
+      return { coin: false, full: true };
+    }
+
+    simFill(port) {
+      this.addCorrect(port);
+      return this.addCorrect(port);
+    }
+
+    addSpecial(type, n = 1) {
+      if (type in this.special) this.special[type] += n;
+    }
+
+    available(port, type) {
+      return type === 'normal' ? this.stock[port] : this.special[type] || 0;
+    }
+
+    blockReason() {
+      return this.phase === 'idle' ? null : LABELS[this.phase];
+    }
+
+    dropCoin(port, type, aimX) {
+      if (!this.canDrop()) return { ok: false, reason: LABELS[this.phase] + '，請稍候' };
+      if (this.tableCount >= this.cfg.tableCap) return { ok: false, reason: '台面已滿（' + this.cfg.tableCap + '）' };
+      if (this.available(port, type) <= 0) return { ok: false, reason: type === 'normal' ? '該口沒有庫存' : '沒有這種特殊幣' };
+      if (type === 'normal') this.stock[port]--;
+      else this.special[type]--;
+      this.pending = this.sim.drop(port, type, aimX);
+      this.stats.dropped++;
+      this.turn = { fell: 0, score: 0 };
+      this.turnDone = false;
+      this.setPhase('landing');
+      return { ok: true };
+    }
+
+    beginPush() {
+      this.pending = null;
+      this.sim.startPush();
+      this.setPhase('pushing');
+    }
+
+    tick() {
+      this.sim.tick();
+      this.phaseTicks++;
+      const ev = this.sim.events;
+      if (ev.length) {
+        for (const e of ev) {
+          const pts = this.cfg.baseScore * (e.hot ? this.cfg.hotMult : 1);
+          this.score += pts;
+          this.turn.fell++;
+          this.turn.score += pts;
+          this.stats.fallen++;
+          if (e.hot) this.stats.hot++;
+          this.stats.byPort[e.port]++;
+          if (this.onFall) this.onFall(e);
+        }
+        this.sim.events = [];
+      }
+      const c = this.cfg;
+      switch (this.phase) {
+        case 'landing':
+          if (this.phaseTicks >= c.landTicks && this.sim.settled) {
+            const p = this.pending;
+            if (p && !p.fxDone && (p.type === 'magnet' || p.type === 'blast') && this.sim.coins.includes(p)) {
+              p.fxDone = true; // 每枚特殊幣只觸發一次
+              this.sim.applySpecial(p);
+              this.setPhase('special');
+            } else this.beginPush(); // 普通幣直接推板；印記幣效果尚未實作，同樣直接推板
+          }
+          break;
+        case 'special':
+          if (this.phaseTicks >= c.specialTicks && this.sim.settled) {
+            // 效果完成：特殊幣轉為普通幣（不增減硬幣數量）
+            if (this.pending && (this.pending.type === 'magnet' || this.pending.type === 'blast')) this.pending.type = 'normal';
+            this.beginPush();
+          }
+          break;
+        case 'pushing':
+          if (!this.sim.pusher.active) this.setPhase('settling');
+          break;
+        case 'settling':
+          if (this.sim.settled) {
+            this.turnDone = true;
+            this.setPhase('idle');
+          }
+          break;
+      }
+    }
+
+    runUntilIdle(max = 6000) {
+      let n = 0;
+      while (this.phase !== 'idle' && n++ < max) this.tick();
+      return n;
+    }
+  }
+
+  SP.Game = Game;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+(function (g) {
+  const SP = (g.SP = g.SP || {});
+
+  // 兩張固定的唯一解題目。各盤左、中、右區均有 4 個空格。
+  const PUZZLES = [
+    ['534060006304010605465203050026642531', '534162126354213645465213351426642531'],
+    ['004630356021502310163050625040401062', '214635356421542316163254625143431562'],
+  ];
+
+  class Sudoku {
+    constructor(round = 1) {
+      this.setRound(round);
+    }
+
+    setRound(round) {
+      const [puzzle, solution] = PUZZLES[round - 1];
+      this.round = round;
+      this.puzzle = puzzle.split('').map(Number);
+      this.solution = solution.split('').map(Number);
+      this.reset();
+    }
+
+    reset() {
+      this.cells = this.puzzle.slice();
+      this.errors = 0;
+      this.selected = -1;
+      this.blanksByRegion = [0, 0, 0];
+      this.puzzle.forEach((v, i) => {
+        if (!v) this.blanksByRegion[this.regionOf(i)]++;
+      });
+      this.filled = 0;
+      this.totalBlanks = this.blanksByRegion.reduce((a, b) => a + b, 0);
+    }
+
+    regionOf(i) {
+      return Math.floor((i % 6) / 2); // 左 = 欄1–2、中 = 欄3–4、右 = 欄5–6
+    }
+
+    isGiven(i) {
+      return this.puzzle[i] !== 0;
+    }
+
+    select(i) {
+      this.selected = this.selected === i ? -1 : i;
+    }
+
+    // 回傳 { ok, wrong, region }；不碰物理與庫存，由呼叫端處理得幣
+    input(n) {
+      const i = this.selected;
+      if (i < 0 || this.isGiven(i) || this.cells[i] !== 0) return { ok: false, none: true };
+      if (this.solution[i] !== n) {
+        this.errors++;
+        return { ok: false, wrong: true, cell: i };
+      }
+      this.cells[i] = n;
+      this.filled++;
+      this.selected = -1;
+      return { ok: true, cell: i, region: this.regionOf(i) };
+    }
+
+    get done() {
+      return this.filled >= this.totalBlanks;
+    }
+
+    countDigit(n) {
+      return this.cells.filter((v) => v === n).length;
+    }
+  }
+
+  SP.Sudoku = Sudoku;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+(function (g) {
+  const SP = g.SP;
+  const UPGRADES = [
+    { id: 'magnet', icon: '◎', title: '磁力幣', detail: '獲得 1 枚，投入後吸引附近的幣。' },
+    { id: 'blast', icon: '✦', title: '爆破幣', detail: '獲得 1 枚，投入後推開附近的幣。' },
+    { id: 'hot-left', icon: '←', title: '左移熱區', detail: '加分熱區移到左投幣口前方。' },
+  ];
+
+  const findUpgrade = (id) => UPGRADES.find((upgrade) => upgrade.id === id);
+  const needsUpgrade = (sudoku) => sudoku.round === 1 && sudoku.done;
+  const hotCenter = (game, id) => id === 'hot-left' ? game.cfg.dropXs[0] : game.baseHotCenter;
+
+  function chooseUpgrade(game, sudoku, id) {
+    if (!findUpgrade(id) || game.upgrade !== null || !needsUpgrade(sudoku) || !game.canDrop()) return false;
+    game.upgrade = id;
+    game.cfg.hotCx = hotCenter(game, id);
+    if (id === 'magnet' || id === 'blast') game.addSpecial(id);
+    game.regionCorrect = [0, 0, 0];
+    const errors = sudoku.errors;
+    sudoku.setRound(2);
+    sudoku.errors = errors;
+    return true;
+  }
+
+  SP.Run = { UPGRADES, findUpgrade, needsUpgrade, hotCenter, chooseUpgrade };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+(function (g) {
+  const SP = g.SP;
+  const KEY = 'sudoku-coin-pusher:run';
+  const VERSION = 2;
+  const KNOBS = ['hotMult', 'hotWidth', 'floorDecel', 'restitution', 'pusherPeriod', 'pusherTravel'];
+  const PHASES = ['idle', 'landing', 'special', 'pushing', 'settling'];
+  const TYPES = ['normal', 'magnet', 'blast', 'mark'];
+  const count = (n) => Number.isSafeInteger(n) && n >= 0;
+  const uint = (n) => count(n) && n <= 0xffffffff;
+  const nonnegative = (n) => Number.isFinite(n) && n >= 0;
+  const triple = (a) => Array.isArray(a) && a.length === 3 && a.every(count);
+  const coinIsValid = (c) => c && count(c.id) && c.id > 0 && TYPES.includes(c.type)
+    && [c.x, c.y, c.vx, c.vy].every(Number.isFinite) && Number.isSafeInteger(c.born)
+    && (c.fxDone === undefined || typeof c.fxDone === 'boolean');
+
+  // At UI event or frame boundaries Game.tick has already consumed all fall events.
+  function encode(game, sudoku, port, type) {
+    const { sim, cfg } = game;
+    return JSON.stringify({
+      version: VERSION,
+      puzzle: sudoku.puzzle.join(''),
+      board: { round: sudoku.round, cells: sudoku.cells, errors: sudoku.errors, selected: sudoku.selected },
+      selection: { port, type },
+      config: { ...Object.fromEntries(KNOBS.map((name) => [name, cfg[name]])), jitterOn: cfg.jitterOn },
+      game: {
+        stock: game.stock, special: game.special, regionCorrect: game.regionCorrect,
+        lostCoins: game.lostCoins, score: game.score, stats: game.stats, phase: game.phase,
+        phaseTicks: game.phaseTicks, pending: game.pending, turn: game.turn, turnDone: game.turnDone, upgrade: game.upgrade,
+      },
+      sim: {
+        seed: sim.seed, rngState: sim.rng.state(), coins: sim.coins, nextId: sim.nextId,
+        pusher: sim.pusher, restCount: sim.restCount, frame: sim.frame,
+      },
+    });
+  }
+
+  function restore(raw, game, sudoku) {
+    let saved;
+    try { saved = JSON.parse(raw); } catch { return null; }
+    if (!saved || (saved.version !== VERSION && saved.version !== 1)) return null;
+    const { board, selection, config, game: run, sim } = saved;
+    if (!board || !selection || !config || !run || !sim) return null;
+    const round = saved.version === 1 ? 1 : board.round;
+    const upgrade = saved.version === 1 ? null : run.upgrade;
+    if ((round !== 1 && round !== 2) || (round === 1 ? upgrade !== null : !SP.Run.findUpgrade(upgrade))) return null;
+    const target = new SP.Sudoku(round);
+    if (saved.puzzle !== target.puzzle.join('')) return null;
+    if (!Array.isArray(board.cells) || board.cells.length !== target.puzzle.length
+      || !board.cells.every((v, i) => v === target.solution[i] || (v === 0 && !target.puzzle[i]))
+      || !count(board.errors) || !Number.isInteger(board.selected)
+      || (board.selected !== -1 && board.cells[board.selected] !== 0)) return null;
+    if (!triple(run.stock) || run.stock.some((n) => n > game.cfg.stockCap) || !triple(run.regionCorrect)
+      || !run.special || !TYPES.slice(1).every((type) => count(run.special[type]))
+      || !count(run.lostCoins) || !nonnegative(run.score) || !PHASES.includes(run.phase)
+      || !count(run.phaseTicks) || typeof run.turnDone !== 'boolean') return null;
+    if (!run.stats || ![run.stats.fallen, run.stats.hot, run.stats.dropped].every(count)
+      || run.stats.hot > run.stats.fallen || !triple(run.stats.byPort)
+      || !run.turn || !count(run.turn.fell) || !nonnegative(run.turn.score)) return null;
+    if (!uint(sim.seed) || !uint(sim.rngState) || !count(sim.frame) || !count(sim.restCount)
+      || !Array.isArray(sim.coins) || sim.coins.length > game.cfg.tableCap
+      || !sim.coins.every(coinIsValid) || !count(sim.nextId)
+      || sim.coins.some((coin) => coin.id >= sim.nextId)
+      || new Set(sim.coins.map((coin) => coin.id)).size !== sim.coins.length
+      || !sim.pusher || typeof sim.pusher.active !== 'boolean' || !count(sim.pusher.n)
+      || ![sim.pusher.face, sim.pusher.vel].every(Number.isFinite)
+      || sim.pusher.active !== (run.phase === 'pushing')
+      || (run.pending !== null && (!coinIsValid(run.pending) || run.pending.id >= sim.nextId))) return null;
+    if (!count(selection.port) || selection.port > 2 || !TYPES.includes(selection.type)
+      || !KNOBS.every((name) => nonnegative(config[name])) || config.pusherPeriod <= 0
+      || typeof config.jitterOn !== 'boolean') return null;
+
+    for (const name of KNOBS) game.cfg[name] = config[name];
+    game.cfg.jitterOn = config.jitterOn;
+    game.cfg.hotCx = SP.Run.hotCenter(game, upgrade);
+    const { seed, coins, nextId, frame, restCount, pusher } = sim;
+    Object.assign(game.sim, { seed, coins, nextId, frame, restCount, pusher, events: [], rng: SP.mulberry32(sim.rngState) });
+    const { stock, regionCorrect, lostCoins, score, stats, phase, phaseTicks, turn, turnDone } = run;
+    const special = { magnet: run.special.magnet, blast: run.special.blast, mark: run.special.mark };
+    const pending = run.pending && (coins.find((coin) => coin.id === run.pending.id) || run.pending);
+    Object.assign(game, { stock, special, regionCorrect, lostCoins, score, stats, phase, phaseTicks, pending, turn, turnDone, upgrade });
+    Object.assign(sudoku, target, { cells: board.cells, errors: board.errors, selected: board.selected });
+    sudoku.filled = sudoku.cells.reduce((n, value, i) => n + Number(value > 0 && !sudoku.puzzle[i]), 0);
+    return selection;
+  }
+
+  SP.Save = { KEY, encode, restore };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+(function (g) {
+  const SP = (g.SP = g.SP || {});
+
+  // 固定操作腳本：每次投幣後由機台自動推板；左→中→右各 3 輪，共 9 次自動推板
+  // 測試時把各口庫存補到上限 3，確保 9 枚普通幣都有得投
+  SP.SCRIPT = [0, 1, 2, 0, 1, 2, 0, 1, 2];
+
+  // 測試一律強制啟用偏移，否則種子不會產生差異
+  SP.runScript = function (baseCfg, seed) {
+    const cfg = Object.assign({}, baseCfg, { jitterOn: true });
+    const G = new SP.Game(cfg, seed);
+    G.stock = [cfg.stockCap, cfg.stockCap, cfg.stockCap];
+    for (const port of SP.SCRIPT) {
+      G.dropCoin(port, 'normal');
+      G.runUntilIdle();
+    }
+    return G;
+  };
+
+  SP.hashGame = function (G) {
+    const parts = [];
+    const coins = G.sim.coins.slice().sort((a, b) => a.id - b.id);
+    for (const c of coins) parts.push(c.id + c.type + c.x.toFixed(6) + ',' + c.y.toFixed(6));
+    parts.push('S' + G.score, 'F' + G.stats.fallen, 'H' + G.stats.hot, 'K' + G.stock.join(''));
+    const s = parts.join('|');
+    let h = 0x811c9dc5;
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 0x01000193) >>> 0;
+    }
+    return h.toString(16).padStart(8, '0');
+  };
+
+  // 重現性：相同種子 + 相同操作重複 3 次
+  SP.reproTest = function (baseCfg, seed) {
+    const hashes = [];
+    for (let i = 0; i < 3; i++) hashes.push(SP.hashGame(SP.runScript(baseCfg, seed)));
+    return { hashes, pass: hashes[0] === hashes[1] && hashes[1] === hashes[2] };
+  };
+
+  // 穩定性：單一種子一次
+  SP.stabilityOne = function (baseCfg, i) {
+    const G = SP.runScript(baseCfg, 1000 + i);
+    return { fallen: G.stats.fallen, hot: G.stats.hot, score: G.score, remain: G.tableCount };
+  };
+
+  function stat(arr) {
+    const n = arr.length;
+    const mean = arr.reduce((a, b) => a + b, 0) / n;
+    const sd = Math.sqrt(arr.reduce((a, b) => a + (b - mean) * (b - mean), 0) / n);
+    return { mean, sd, min: Math.min(...arr), max: Math.max(...arr) };
+  }
+
+  SP.summarize = function (list) {
+    const fallen = stat(list.map((r) => r.fallen));
+    const score = stat(list.map((r) => r.score));
+    const remain = stat(list.map((r) => r.remain));
+    const totF = list.reduce((a, r) => a + r.fallen, 0);
+    const totH = list.reduce((a, r) => a + r.hot, 0);
+    return { n: list.length, fallen, score, remain, hotRatio: totF ? totH / totF : 0 };
+  };
+
+  SP.formatSummary = function (s) {
+    const f = (o, d = 2) => o.mean.toFixed(d) + ' ± ' + o.sd.toFixed(d) + '（' + o.min.toFixed(d === 2 ? 0 : d) + '–' + o.max.toFixed(d === 2 ? 0 : d) + '）';
+    return [
+      '穩定性（' + s.n + ' 個種子，母體標準差）',
+      '掉幣數 ' + f(s.fallen),
+      '得分 ' + f(s.score),
+      '台面剩餘 ' + f(s.remain),
+      '熱區掉幣比例 ' + (s.hotRatio * 100).toFixed(1) + '%',
+    ].join('\n');
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+(function (g) {
+  const SP = (g.SP = g.SP || {});
+
+  const COIN = {
+    normal: { top: '#ffd660', side: '#c56018', rim: '#fff293', glyph: '#ed9417' },
+    magnet: { top: '#6F86A3', side: '#44566E', rim: '#2B3A55', glyph: '#F5EFE4' },
+    blast: { top: '#C0634A', side: '#85402F', rim: '#6A2F22', glyph: '#F5EFE4' },
+    mark: { top: '#D2B574', side: '#A38744', rim: '#7C6630', glyph: '#F7EBC8' },
+  };
+  SP.COIN_COLORS = COIN;
+
+  // 以 (x,y) 為頂面中心、rx 為水平半徑繪製 2.5D 硬幣
+  SP.drawCoin = function (ctx, x, y, rx, type, alpha) {
+    const col = COIN[type] || COIN.normal;
+    const ry = rx * 0.70;
+    const th = rx * 0.24;
+    ctx.save();
+    if (alpha != null) ctx.globalAlpha = alpha;
+    // 側面
+    ctx.fillStyle = col.side;
+    ctx.beginPath();
+    ctx.ellipse(x, y + th, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(x - rx, y, rx * 2, th);
+    ctx.beginPath();
+    ctx.ellipse(x, y + th, rx, ry, 0, 0, Math.PI);
+    ctx.fill();
+    // 頂面
+    const shine = ctx.createLinearGradient(x-rx,y-ry,x+rx*.45,y+ry);
+    shine.addColorStop(0,'#fffcd1');
+    shine.addColorStop(.5,col.top);
+    shine.addColorStop(1,type === 'normal' ? '#ffad20' : col.top);
+    ctx.fillStyle = shine;
+    ctx.strokeStyle = col.rim;
+    ctx.lineWidth = Math.max(1, rx * 0.08);
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // 圖案
+    ctx.translate(x, y);
+    ctx.scale(1, 0.70);
+    ctx.strokeStyle = col.glyph;
+    ctx.fillStyle = col.glyph;
+    ctx.lineCap = 'round';
+    ctx.lineWidth = rx * 0.2;
+    if (type === 'normal') {
+      ctx.lineWidth = rx * 0.1;
+      ctx.beginPath();
+      ctx.arc(0, 0, rx * .74, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      for(let i=0;i<10;i++) {
+        const r=rx*(i%2 ? .27 : .56), a=i*Math.PI/5-Math.PI/2;
+        ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);
+      }
+      ctx.fill();
+    } else if (type === 'magnet') {
+      ctx.beginPath();
+      ctx.arc(0, 0.08 * rx, 0.4 * rx, 0, Math.PI);
+      ctx.moveTo(-0.4 * rx, 0.08 * rx);
+      ctx.lineTo(-0.4 * rx, -0.42 * rx);
+      ctx.moveTo(0.4 * rx, 0.08 * rx);
+      ctx.lineTo(0.4 * rx, -0.42 * rx);
+      ctx.stroke();
+    } else if (type === 'blast') {
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        ctx.moveTo(Math.cos(a) * rx * 0.14, Math.sin(a) * rx * 0.14);
+        ctx.lineTo(Math.cos(a) * rx * 0.62, Math.sin(a) * rx * 0.62);
+      }
+      ctx.stroke();
+    } else if (type === 'mark') {
+      ctx.lineWidth = rx * 0.12;
+      ctx.beginPath();
+      ctx.arc(0, 0, rx * 0.62, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 0, rx * 0.28, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  };
+
+  class Renderer {
+    constructor(canvas, game) {
+      this.cv = canvas;
+      this.ctx = canvas.getContext('2d');
+      this.game = game;
+      this.falls = [];
+      this.sel = { port: 1, x: null, active: false }; // 目前選取的投幣口與瞄準位置
+      this.padTop = 10;
+      this.padSide = 20;
+      this.padBottom = 20;
+      this.yScale = 0.86;
+      this.resize();
+      new ResizeObserver(() => this.resize()).observe(canvas.parentElement);
+    }
+
+    resize() {
+      const c = this.game.cfg;
+      const cssW = Math.max(240, this.cv.parentElement.clientWidth);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this.scale = cssW / (c.W + this.padSide * 2);
+      const cssH = this.cv.parentElement.clientHeight;
+      this.yScale = (cssH / this.scale - this.padTop - this.padBottom) / c.H;
+      this.coinAspect = Math.max(.66, Math.min(1.18, this.yScale / .72 + .08));
+      this.cv.style.width = cssW + 'px';
+      this.cv.style.height = cssH + 'px';
+      this.cv.width = Math.round(cssW * dpr);
+      this.cv.height = Math.round(cssH * dpr);
+      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      this.cssW = cssW;
+      this.cssH = cssH;
+    }
+
+    proj(x, y) {
+      const c = this.game.cfg;
+      const s = 0.82 + 0.18 * (y / c.H);
+      return [(this.padSide + c.W / 2 + (x - c.W / 2) * s) * this.scale, (this.padTop + y * this.yScale) * this.scale, s * this.scale];
+    }
+
+    // 螢幕 x → 邏輯 x（於投幣高度）
+    unprojX(clientX) {
+      const c = this.game.cfg;
+      const rect = this.cv.getBoundingClientRect();
+      const s = 0.82 + 0.18 * (c.dropY / c.H);
+      return c.W / 2 + ((clientX - rect.left) / this.scale - this.padSide - c.W / 2) / s;
+    }
+
+    poly(pts, fill, stroke, lw) {
+      const ctx = this.ctx;
+      ctx.beginPath();
+      pts.forEach((p, i) => {
+        const q = this.proj(p[0], p[1]);
+        if (i) ctx.lineTo(q[0], q[1]);
+        else ctx.moveTo(q[0], q[1]);
+      });
+      ctx.closePath();
+      if (fill) {
+        ctx.fillStyle = fill;
+        ctx.fill();
+      }
+      if (stroke) {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = lw || 1;
+        ctx.stroke();
+      }
+    }
+
+    addFall(ev) {
+      this.falls.push({ x: ev.x, type: ev.type, hot: ev.hot, age: 0 });
+    }
+
+    draw(dt) {
+      const ctx = this.ctx;
+      const G = this.game;
+      const c = G.cfg;
+      const W = c.W;
+      const H = c.H;
+      const sc = this.scale;
+      ctx.clearRect(0, 0, this.cssW, this.cssH);
+
+      // Arcade rails
+      ctx.save();
+      ctx.shadowColor = '#7664ff'; ctx.shadowBlur = 10;
+      this.poly([[-16,-9],[W+16,-9],[W+16,H+20],[-16,H+20]], '#7365ce', '#aa9eff', 1.3);
+      ctx.restore();
+      this.poly([[-12, -10], [W + 12, -10], [W + 12, H + 4], [-12, H + 4]], '#2d275a', '#413980', 1.5);
+      const a = this.proj(0, 0);
+      const b = this.proj(0, H);
+      const grad = ctx.createLinearGradient(0, a[1], 0, b[1]);
+      grad.addColorStop(0, '#24204c');
+      grad.addColorStop(1, '#5456a5');
+      this.poly([[0, 0], [W, 0], [W, H], [0, H]], grad, '#9d94f4', 1);
+
+      // 左/中/右 分區虛線
+      ctx.save();
+      ctx.setLineDash([3 * sc, 5 * sc]);
+      ctx.strokeStyle = 'rgba(188,183,255,0.6)';
+      ctx.lineWidth = 1;
+      for (const x of [W / 3, (W * 2) / 3]) {
+        const p1 = this.proj(x, c.pusherMin);
+        const p2 = this.proj(x, H);
+        ctx.beginPath();
+        ctx.moveTo(p1[0], p1[1]);
+        ctx.lineTo(p2[0], p2[1]);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 熱區
+      const hw = c.hotWidth / 2;
+      const hy = H * (1 - c.hotDepth);
+      const hotLeft = Math.max(0, c.hotCx - hw);
+      const hotRight = Math.min(W, c.hotCx + hw);
+      this.poly([[hotLeft, hy], [hotRight, hy], [hotRight, H], [hotLeft, H]], 'rgba(251,113,170,.65)', 'rgba(255,178,212,1)', 1.2);
+      const coin = (x,y,r,type,alpha) => {
+        ctx.save();
+        ctx.translate(x,y); ctx.scale(1,this.coinAspect);
+        SP.drawCoin(ctx,0,0,r,type,alpha);
+        ctx.restore();
+      };
+      ctx.textAlign = 'center';
+
+      // 硬幣（後到前）
+      const coins = G.sim.coins.slice().sort((p, q) => p.y - q.y);
+      for (const k of coins) {
+        const p = this.proj(k.x, k.y);
+        const age = (G.sim.frame - k.born) / c.landTicks;
+        if (age >= 0 && age < 1) {
+          // 落台：略微放大並抬高，落地後回到原位
+          const e = 1 - age;
+          ctx.fillStyle = 'rgba(43,58,85,0.18)';
+          ctx.beginPath();
+          ctx.ellipse(p[0], p[1] + c.coinR * p[2] * 0.2, c.coinR * p[2], c.coinR * p[2] * 0.7, 0, 0, Math.PI * 2);
+          ctx.fill();
+          coin(p[0], p[1] - e * 18 * p[2], c.coinR * p[2] * (1 + 0.35 * e), k.type);
+        } else coin(p[0], p[1], c.coinR * p[2], k.type);
+      }
+
+      // 瞄準：所選投幣口的範圍、導引線與預覽幣
+      const sel = this.sel;
+      const third = W / 3;
+      const x0 = sel.port * third;
+      this.poly([[x0, 0], [x0 + third, 0], [x0 + third, H], [x0, H]], 'rgba(61,255,234,.085)', null);
+      if (sel.active && sel.x != null) {
+        const a1 = this.proj(sel.x, c.dropY);
+        const a2 = this.proj(sel.x, H);
+        ctx.save();
+        ctx.setLineDash([4 * sc, 4 * sc]);
+        ctx.strokeStyle = 'rgba(43,58,85,0.55)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(a1[0], a1[1]);
+        ctx.lineTo(a2[0], a2[1]);
+        ctx.stroke();
+        ctx.restore();
+        coin(a1[0], a1[1], c.coinR * a1[2], sel.type || 'normal', 0.6);
+      }
+
+      // 掉落中的幣（僅視覺，淡出）
+      for (const f of this.falls) {
+        f.age += dt;
+        const t = Math.min(1, f.age / 0.35);
+        const p = this.proj(f.x, H + t * 14);
+        coin(p[0], p[1], c.coinR * p[2] * (1 - 0.3 * t), f.type, 1 - t);
+      }
+      this.falls = this.falls.filter((f) => f.age < 0.35);
+
+      // 推板（蓋在後方）
+      const face = G.sim.pusher.face;
+      const pg = ctx.createLinearGradient(0, this.proj(0, 0)[1], 0, this.proj(0, face)[1]);
+      pg.addColorStop(0, '#483c94');
+      pg.addColorStop(1, '#9682ed');
+      this.poly([[0, 0], [W, 0], [W, face], [0, face]], pg, null);
+      this.poly([[0, face], [W, face], [W, face + 7], [0, face + 7]], '#302978', null);
+      this.poly([[0, face], [W, face], [W, face + 1.5], [0, face + 1.5]], '#c0bcff', null);
+
+      // Front edge multiplier and cabinet lights
+      const y = this.proj(0,H)[1];
+      ctx.fillStyle = '#191638';
+      ctx.fillRect(6*sc,y,this.cssW-12*sc,this.cssH-y);
+      const cx=this.proj(c.hotCx,H)[0];
+      ctx.fillStyle = '#f56b9e';
+      ctx.beginPath();
+      ctx.roundRect(cx-hw*sc,y,hw*2*sc,this.cssH-y,7*sc);
+      ctx.fill();
+      ctx.fillStyle='#fff';
+      ctx.font='bold '+Math.round(12*sc)+'px system-ui';
+      ctx.fillText('熱區 ×'+c.hotMult,cx,y+14*sc);
+      for (const x of [-7,W+7]) {
+        for(let j=1;j<=7;j++){
+          const p=this.proj(x,j*H/8);
+          ctx.fillStyle=j%2 ? '#c8b8ff' : '#6afadf';
+          ctx.beginPath();
+          ctx.arc(p[0],p[1],2*sc,0,Math.PI*2);
+          ctx.fill();
+        }
+      }
+      for (let i = 0; i < 3; i++) {
+        const d=this.proj(c.dropXs[i],face*.51);
+        ctx.fillStyle=i===this.sel.port ? '#7affdf' : '#c7c1ff';
+        const h=Math.min(5,face*this.yScale*.15)*sc;
+        ctx.beginPath();
+        ctx.moveTo(d[0]-8*sc,d[1]-h);
+        ctx.lineTo(d[0]+8*sc,d[1]-h);
+        ctx.lineTo(d[0],d[1]+h);
+        ctx.fill();
+      }
+    }
+  }
+  SP.Renderer = Renderer;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+(function () {
+  'use strict';
+  const SP = window.SP;
+  const CFG = SP.CFG;
+  const $ = (id) => document.getElementById(id);
+  const NAMES = ['左', '中', '右'];
+  const TYPES = [['normal', '普通'], ['magnet', '磁力'], ['blast', '爆破'], ['mark', '印記']];
+  const typeLabel = (t) => TYPES.find((x) => x[0] === t)[1] + '幣';
+
+  const flags = new URLSearchParams(location.search);
+  const demo = flags.get('demo') === '1';
+  const key = SP.Save.KEY + (demo ? ':demo' : '');
+  const initial = demo ? '按「自動填完」就能選升級，也可以先投幣。' : '點空格，再按下方數字。每區填對 2 格得 1 幣。';
+  $('debug').hidden = !flags.has('debug');
+  $('mode').textContent = demo ? '試玩' : '';
+  $('switchMode').href = demo ? '?demo=0' : '?demo=1';
+  $('switchMode').textContent = demo ? '一般遊戲' : '快速試玩';
+  $('saveTip').textContent = (demo ? '試玩可自動填完整盤。' : '不熟數獨？用快速試玩自動填完整盤。') + '兩種模式分開存檔，用同一個瀏覽器重開原連結即可續玩。';
+  $('help').onclick = () => $('guide').showModal();
+  $('resume').onclick = () => $('guide').close();
+  $('restart').onclick = () => $('btnReset').click();
+  const game = new SP.Game(CFG, 1);
+  const sudoku = new SP.Sudoku();
+  const renderer = new SP.Renderer($('cv'), game);
+  game.onFall = (ev) => renderer.addFall(ev);
+
+  let port = 1; // 目前選取的投幣口
+  let selType = 'normal';
+  let aimX = null; // 目前瞄準位置（null = 該口中心）
+  let aiming = false;
+  let msg = '';
+  let boardMessage = initial;
+  let badCell = -1;
+  let badUntil = 0;
+  let savedRaw = null;
+  let storageAvailable = true;
+
+  function completionMessage() {
+    return sudoku.round === 1 ? '第一盤完成！請選一項升級。' : '兩盤都解完了。還可以投入剩餘硬幣！';
+  }
+
+  function saveStatus(text) {
+    const el = $('saveStatus');
+    if (el.textContent !== text) el.textContent = text;
+  }
+
+  function saveProgress() {
+    if (!storageAvailable) return;
+    try {
+      if (window.localStorage.getItem(key) !== savedRaw) {
+        storageAvailable = false;
+        saveStatus('另一分頁已更新，請重新整理');
+        return;
+      }
+      const next = SP.Save.encode(game, sudoku, port, selType);
+      if (next !== savedRaw) window.localStorage.setItem(key, next);
+      savedRaw = next;
+      saveStatus('已儲存');
+    } catch {
+      saveStatus('目前無法存檔');
+    }
+  }
+
+  try {
+    savedRaw = window.localStorage.getItem(key);
+    if (savedRaw === null) {
+      saveProgress();
+    } else {
+      const savedChoice = SP.Save.restore(savedRaw, game, sudoku);
+      if (savedChoice) {
+        port = savedChoice.port;
+        selType = savedChoice.type;
+        if (sudoku.done) boardMessage = completionMessage();
+        else if (demo && sudoku.round === 2) boardMessage = '已到第二盤，試試投幣或自動填完。';
+        saveStatus('已恢復進度');
+      } else {
+        saveStatus('存檔無法讀取');
+      }
+    }
+  } catch {
+    storageAvailable = false;
+    saveStatus('目前無法存檔');
+  }
+  window.addEventListener('storage', (event) => {
+    if ((event.key === key || event.key === null) && event.newValue !== savedRaw) {
+      storageAvailable = false;
+      saveStatus('另一分頁已更新，請重新整理');
+    }
+  });
+  const saveInFlight = () => { if (!game.canDrop()) saveProgress(); };
+  window.addEventListener('pagehide', saveInFlight);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') saveInFlight();
+  });
+
+  const R = CFG.coinR;
+  const third = () => CFG.W / 3;
+  const clampAim = (p, x) => Math.min((p + 1) * third() - R, Math.max(p * third() + R, x));
+  const setT = (el, v) => {
+    if (el._t !== v) {
+      el._t = v;
+      el.textContent = v;
+    }
+  };
+  const setH = (el, v) => {
+    if (el._h !== v) {
+      el._h = v;
+      el.innerHTML = v;
+    }
+  };
+
+  // ---------- 數獨盤 ----------
+  const cellEls = [];
+  for (let i = 0; i < 36; i++) {
+    const b = document.createElement('button');
+    const r = Math.floor(i / 6);
+    const c = i % 6;
+    b.className = 'cell' + (sudoku.regionOf(i) === 1 ? ' rb' : '') + (c === 3 ? ' bl' : '') + (r === 2 || r === 4 ? ' bt' : '');
+    b.addEventListener('click', () => {
+      if (sudoku.cells[i] !== 0) return;
+      sudoku.select(i);
+      boardMessage = sudoku.selected < 0 ? initial : '已選取第 ' + (r + 1) + ' 列第 ' + (c + 1) + ' 欄';
+      saveProgress();
+    });
+    $('board').appendChild(b);
+    cellEls.push(b);
+  }
+  let boardSig = '';
+  function renderBoard() {
+    const bad = performance.now() < badUntil ? badCell : -1;
+    const sig = sudoku.cells.join('') + '|' + sudoku.selected + '|' + bad;
+    if (sig === boardSig) return;
+    boardSig = sig;
+    const sel = sudoku.selected;
+    for (let i = 0; i < 36; i++) {
+      const v = sudoku.cells[i];
+      const e = cellEls[i];
+      e.textContent = v || '';
+      e.setAttribute('aria-label', '第 ' + (Math.floor(i / 6) + 1) + ' 列第 ' + (i % 6 + 1) + ' 欄，' + (v ? '數字 ' + v : '空格'));
+      e.setAttribute('aria-pressed', String(i === sel));
+      let cls = 'cell' + (sudoku.regionOf(i) === 1 ? ' rb' : '') + ((i % 6) === 3 ? ' bl' : '') + ([2, 4].includes(Math.floor(i / 6)) ? ' bt' : '');
+      if (sudoku.isGiven(i)) cls += ' given';
+      else if (v) cls += ' mine';
+      if (i === bad) cls += ' bad';
+      else if (i === sel) cls += ' sel';
+      else if (sel >= 0 && (Math.floor(i / 6) === Math.floor(sel / 6) || i % 6 === sel % 6)) cls += ' peer';
+      e.className = cls;
+    }
+  }
+
+  // 區域進度
+  const rpEls = [];
+  NAMES.forEach((n, i) => {
+    const d = document.createElement('div');
+    d.className = 'rp';
+    d.innerHTML = '<div><b></b></div><div class="bar"><i></i></div><div class="pp"></div>';
+    $('rprog').appendChild(d);
+    rpEls.push({ b: d.querySelector('b'), bar: d.querySelector('i'), pp: d.querySelector('.pp') });
+  });
+
+  // ---------- 數字鍵（盤面下方）----------
+  const keyEls = [];
+  for (let n = 1; n <= 6; n++) {
+    const b = document.createElement('button');
+    b.className = 'key';
+    b.textContent = n;
+    b.addEventListener('click', () => enterDigit(n));
+    $('keys').appendChild(b);
+    keyEls.push(b);
+  }
+
+  function enterDigit(n) {
+      const r = sudoku.input(n);
+      if (r.none) boardMessage = '請先點選一個空格';
+      else if (r.wrong) {
+        badCell = r.cell;
+        badUntil = performance.now() + 500;
+        boardMessage = '這格不能填 ' + n + '，再試一次。';
+      } else {
+        const a = game.addCorrect(r.region);
+        boardMessage = NAMES[r.region] + '區填對一格';
+        if (a.coin) boardMessage += '・' + NAMES[r.region] + '口 +1 幣';
+        else if (a.full) boardMessage += '・' + NAMES[r.region] + '口庫存已滿';
+        if (sudoku.done) boardMessage = completionMessage();
+      }
+      if (!r.none) saveProgress();
+
+      updateUI();
+  }
+
+  function assist() {
+    if (sudoku.done) return;
+    const i = sudoku.selected >= 0 ? sudoku.selected : sudoku.cells.indexOf(0);
+    sudoku.selected = i;
+    badCell = -1;
+    enterDigit(sudoku.solution[i]);
+    if (!sudoku.done) boardMessage = '填入 ' + sudoku.solution[i] + ' ・ ' + boardMessage;
+    cellEls[i].animate?.([{background:'#ffce52',transform:'scale(.83)'},{}],{duration:420});
+  }
+  $('one').onclick = assist;
+  $('quick').onclick = () => {
+    if (SP.Run.needsUpgrade(sudoku)) return;
+    if (sudoku.done) return $('btnReset').click();
+    if (!demo) { location.search = '?demo=1'; return; }
+    while (!sudoku.done) assist();
+  };
+
+  // ---------- 操作列：投幣口 ----------
+  const portEls = [];
+  NAMES.forEach((n, i) => {
+    const b = document.createElement('button');
+    b.className = 'port';
+    b.addEventListener('click', () => {
+      port = i;
+      aimX = null;
+      saveProgress();
+    });
+    $('ports').appendChild(b);
+    portEls.push(b);
+  });
+  const dropBtn = document.createElement('button');
+  dropBtn.className = 'btn ink';
+
+  dropBtn.textContent = '投入';
+  dropBtn.addEventListener('click', () => doDrop());
+  $('ports').appendChild(dropBtn);
+
+  function doDrop() {
+    if (SP.Run.needsUpgrade(sudoku)) {
+      msg = '先選一項升級，再投入下一枚幣';
+      return;
+    }
+    const x = aimX == null ? CFG.dropXs[port] : aimX;
+    const r = game.dropCoin(port, selType, x);
+    msg = r.ok ? '投入 ' + NAMES[port] + ' 口（' + typeLabel(selType) + (selType === 'mark' ? '，印記效果尚未實作' : '') + '）' : r.reason;
+    if (r.ok && selType !== 'normal' && game.special[selType] === 0) selType = 'normal';
+    if (r.ok) saveProgress();
+  }
+
+  // ---------- 台面：拖曳瞄準，拖曳 ≥ DRAG_MIN px 後放開才投入 ----------
+  // pointerdown 只開始瞄準；輕點或短拖曳（含拖回起點）取消，不消耗硬幣。
+  // 垂直捲動：canvas 設 touch-action: pan-y，瀏覽器接手捲動時會送 pointercancel → 不投幣。
+  const DRAG_MIN = 12;
+  const cv = $('cv');
+  let startX = 0;
+  let startY = 0;
+  let lastX = 0;
+  let lastY = 0;
+  let pid = null;
+  cv.addEventListener('pointerdown', (e) => {
+    if (aiming && e.pointerId !== pid) { // 第二根手指：取消
+      aiming = false;
+      pid = null;
+      aimX = null;
+      return;
+    }
+    if (e.isPrimary === false) return;
+    if (SP.Run.needsUpgrade(sudoku)) {
+      msg = '先選一項升級，再投入下一枚幣';
+      return;
+    }
+    if (!game.canDrop()) {
+      msg = game.phaseLabel() + '，請稍候';
+      return;
+    }
+    const x = renderer.unprojX(e.clientX);
+    const p = Math.min(2, Math.max(0, Math.floor(x / third())));
+    if (game.available(p, selType) <= 0) {
+      port = p;
+      msg = NAMES[p] + '口沒有' + (selType === 'normal' ? '庫存' : typeLabel(selType));
+      return;
+    }
+    port = p;
+    aimX = clampAim(p, x);
+    startX = lastX = e.clientX;
+    startY = lastY = e.clientY;
+    pid = e.pointerId;
+    aiming = true;
+    try { cv.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+  });
+  cv.addEventListener('pointermove', (e) => {
+    if (!aiming || e.pointerId !== pid) return;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    aimX = clampAim(port, renderer.unprojX(e.clientX));
+  });
+  cv.addEventListener('pointerup', (e) => {
+    if (!aiming || e.pointerId !== pid) return;
+    aiming = false;
+    pid = null;
+    if (typeof e.clientX === 'number' && isFinite(e.clientX)) {
+      lastX = e.clientX;
+      lastY = e.clientY;
+      aimX = clampAim(port, renderer.unprojX(e.clientX)); // 以放開時的最後位置為準
+    }
+    const dx = Math.abs(lastX - startX);
+    const dy = Math.abs(lastY - startY);
+    if (dx < DRAG_MIN || dx <= dy) {
+      aimX = null;
+      msg = '左右拖曳至少 ' + DRAG_MIN + 'px 才會投幣';
+      return;
+    }
+    doDrop();
+    aimX = null;
+  });
+  cv.addEventListener('pointercancel', () => {
+    aiming = false;
+    pid = null;
+    aimX = null;
+  });
+
+  const upgradeButtons = SP.Run.UPGRADES.map(({ id, icon, title, detail }) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'upgrade-option';
+    b.dataset.upgrade = id;
+    const emblem = document.createElement('span');
+    emblem.className = 'upgrade-icon';
+    emblem.setAttribute('aria-hidden', 'true');
+    emblem.textContent = icon;
+    const copy = document.createElement('span');
+    const label = document.createElement('strong');
+    label.textContent = title;
+    const description = document.createElement('small');
+    description.textContent = detail;
+    copy.append(label, description);
+    b.append(emblem, copy);
+    b.addEventListener('click', () => {
+      if (!SP.Run.chooseUpgrade(game, sudoku, id)) return;
+      boardMessage = demo ? '第二盤已開始！可關閉再開此連結測試續玩。' : '第二盤開始，選一個空格填數。';
+      msg = '已取得「' + title + '」';
+      saveProgress();
+      updateUI();
+      $('boardTitle').focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    });
+    $('upgradeChoices').appendChild(b);
+    return b;
+  });
+
+  // ---------- 幣種選擇（有特殊幣時才顯示）----------
+  const chipEls = {};
+  TYPES.forEach(([t]) => {
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.addEventListener('click', () => {
+      selType = t;
+      saveProgress();
+    });
+    $('chips').appendChild(b);
+    chipEls[t] = b;
+  });
+
+  // ---------- 圖例 ----------
+  [['normal', '普通'], ['magnet', '磁力'], ['blast', '爆破'], ['mark', '印記（效果尚未實作）'], ['core', '數字核心（未啟用）']].forEach(([t, label]) => {
+    const s = document.createElement('span');
+    const c2 = document.createElement('canvas');
+    c2.width = 56;
+    c2.height = 52;
+    const ctx = c2.getContext('2d');
+    if (t === 'core') {
+      s.className = 'off';
+      ctx.strokeStyle = '#8E8576';
+      ctx.setLineDash([4, 3]);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(28, 24, 20, 16, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    } else SP.drawCoin(ctx, 28, 22, 20, t);
+    s.appendChild(c2);
+    s.appendChild(document.createTextNode(label));
+    $('legend').appendChild(s);
+  });
+
+  // ---------- 除錯面板 ----------
+  const SLIDERS = [
+    ['hotMult', '熱區倍率', 1.5, 2, 0.1],
+    ['hotWidth', '熱區寬度', 40, 200, 10],
+    ['floorDecel', '地面減速', 200, 800, 20],
+    ['restitution', '恢復係數', 0, 0.5, 0.05],
+    ['pusherPeriod', '推板週期(s)', 1.2, 4, 0.1],
+    ['pusherTravel', '推板行程', 40, 100, 5],
+  ];
+  SLIDERS.forEach(([key, label, min, max, step]) => {
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = '<span>' + label + '</span><input type="range" min="' + min + '" max="' + max + '" step="' + step + '" value="' + CFG[key] + '"><b>' + CFG[key] + '</b>';
+    const inp = row.querySelector('input');
+    const out = row.querySelector('b');
+    inp.addEventListener('input', () => {
+      CFG[key] = +inp.value;
+      out.textContent = inp.value;
+      saveProgress();
+    });
+    $('sliders').appendChild(row);
+  });
+  $('jit').checked = CFG.jitterOn;
+  $('seed').value = game.sim.seed;
+  $('jit').addEventListener('change', (e) => {
+    CFG.jitterOn = e.target.checked;
+    saveProgress();
+  });
+  $('btnReset').addEventListener('click', () => {
+    const seed = (+$('seed').value || 1) >>> 0;
+    if (!window.confirm('確定要重新開始？本局的盤面、台面與分數會清除。')) return;
+    $('guide').close();
+    game.reset(seed);
+    sudoku.setRound(1);
+    port = 1;
+    selType = 'normal';
+    aimX = null;
+    aiming = false;
+    boardMessage = initial;
+    badCell = -1;
+    msg = '已全部重設（種子 ' + seed + '）';
+    saveProgress();
+  });
+  [0, 1, 2].forEach((i) =>
+    $('fill' + i).addEventListener('click', () => {
+      const a = game.simFill(i);
+      msg = '除錯：' + NAMES[i] + '區模擬填對 2 格' + (a.coin ? '，+1 幣' : '，庫存已滿未得幣');
+      saveProgress();
+    })
+  );
+  [['addMag', 'magnet'], ['addBlast', 'blast'], ['addMark', 'mark']].forEach(([id, t]) =>
+    $(id).addEventListener('click', () => {
+      game.addSpecial(t, 1);
+      msg = '除錯：+1 ' + typeLabel(t);
+      saveProgress();
+    })
+  );
+  $('btnRepro').addEventListener('click', () => {
+    const seed = (+$('seed').value || 1) >>> 0;
+    const r = SP.reproTest(CFG, seed);
+    $('out').textContent = '重現性（種子 ' + seed + '，3 次）\n' + r.hashes.join('\n') + '\n結果：' + (r.pass ? '通過，三次完全相同' : '失敗，結果不一致');
+  });
+  let running = false;
+  $('btnStab').addEventListener('click', () => {
+    if (running) return;
+    running = true;
+    const btn = $('btnStab');
+    btn.disabled = true;
+    const list = [];
+    const N = 200;
+    const t0 = performance.now();
+    (function chunk() {
+      const end = Math.min(N, list.length + 4);
+      while (list.length < end) list.push(SP.stabilityOne(CFG, list.length));
+      $('out').textContent = '執行中 ' + list.length + '/' + N + '…';
+      if (list.length < N) setTimeout(chunk, 0);
+      else {
+        $('out').textContent = SP.formatSummary(SP.summarize(list)) + '\n耗時 ' + ((performance.now() - t0) / 1000).toFixed(1) + ' 秒';
+        btn.disabled = false;
+        running = false;
+      }
+    })();
+  });
+
+  // ---------- UI 更新 ----------
+  const pips = (n) => '●'.repeat(n) + '○'.repeat(CFG.stockCap - n);
+  function updateUI() {
+    const idle = game.canDrop();
+    const choosingUpgrade = SP.Run.needsUpgrade(sudoku);
+    const full = game.tableCount >= CFG.tableCap;
+    setT($('vScore'), Number.isInteger(game.score) ? String(game.score) : game.score.toFixed(1));
+    setT($('vFallen'), String(game.stats.fallen));
+    setT($('vTable'), game.tableCount + '/' + CFG.tableCap);
+    setT($('vErr'), String(sudoku.errors));
+    setT($('vHot'), '×' + CFG.hotMult);
+    setT($('vHotN'), String(game.stats.hot));
+    setT($('vFilled'), sudoku.filled + '/' + sudoku.totalBlanks);
+    setT($('vMag'), String(game.special.magnet));
+    setT($('vBlast'), String(game.special.blast));
+    setT($('vMark'), String(game.special.mark));
+
+    if ($('progress').value !== sudoku.filled) $('progress').value = sudoku.filled;
+    $('one').disabled = sudoku.done;
+    setT($('quick'), sudoku.done ? '再玩一局' : demo ? '自動填完 »' : '快速試玩 »');
+    renderBoard();
+    for (let i = 0; i < 3; i++) {
+      const done = game.regionCorrect[i];
+      const tot = sudoku.blanksByRegion[i];
+      const e = rpEls[i];
+      setT(e.b, NAMES[i] + '區 ' + done + '/' + tot);
+      const w = tot ? Math.round((done / tot) * 100) + '%' : '0%';
+      if (e.bar.style.width !== w) e.bar.style.width = w;
+      setT(e.pp, pips(game.stock[i]) + ' ' + (done % 2) + '/2');
+    }
+
+    // 數字鍵：未選格、或該數字 6 個已放滿時停用
+    for (let n = 1; n <= 6; n++) keyEls[n - 1].disabled = sudoku.selected < 0 || sudoku.countDigit(n) >= 6;
+
+    // 特殊幣選擇
+    const anySpecial = game.special.magnet + game.special.blast + game.special.mark > 0;
+    $('chips').classList.toggle('hide', !anySpecial);
+    $('vTable').parentElement.hidden = anySpecial;
+    $('turn').hidden = anySpecial;
+    if (!anySpecial && selType !== 'normal') selType = 'normal';
+    TYPES.forEach(([t, label]) => {
+      const n = t === 'normal' ? game.stock[0] + game.stock[1] + game.stock[2] : game.special[t];
+      setT(chipEls[t], t === 'normal' ? label : label + ' ×' + n + (t === 'mark' ? '（未實作）' : ''));
+      chipEls[t].classList.toggle('on', selType === t);
+      chipEls[t].hidden = t !== 'normal' && n === 0;
+      chipEls[t].disabled = t !== 'normal' && n === 0;
+    });
+
+    // 投幣口
+    NAMES.forEach((n, i) => {
+      const av = game.available(i, selType);
+      setH(portEls[i], n + '口 <small>×' + av + '</small>');
+      portEls[i].classList.toggle('on', port === i);
+      portEls[i].classList.toggle('empty', av <= 0);
+    });
+    dropBtn.disabled = !idle || choosingUpgrade || full || game.available(port, selType) <= 0;
+
+    setT($('roundLabel'), '第 ' + sudoku.round + '／2 盤');
+    const upgrade = SP.Run.findUpgrade(game.upgrade);
+    $('currentUpgrade').hidden = !upgrade;
+    if (upgrade) setT($('currentUpgrade'), upgrade.title);
+    if ($('upgradePanel').hidden === choosingUpgrade) {
+      $('upgradePanel').hidden = !choosingUpgrade;
+      document.body.classList.toggle('choosing', choosingUpgrade);
+      for (const el of document.querySelectorAll('header,.machine,#boardCard > :not(#upgradePanel)')) el.inert = choosingUpgrade;
+      if (choosingUpgrade) {
+        $('upgradeTitle').tabIndex = -1;
+        $('upgradeTitle').focus({preventScroll:true});
+      }
+    }
+    if (choosingUpgrade) {
+      setT($('upgradeHint'), idle ? '台面、庫存與分數會帶到第二盤。' : '等本次投幣結算後就能選擇。');
+      for (const b of upgradeButtons) b.disabled = !idle;
+    }
+
+    // 機台狀態
+    const label = idle && choosingUpgrade ? '待選升級' : game.phaseLabel();
+    setT($('pill'), idle && !choosingUpgrade && game.available(port,selType) === 0
+      ? (game.stock.some(Boolean) ? '換個投幣口' : anySpecial ? '可選特殊幣' : sudoku.done ? '庫存用完' : '填格補幣') : label);
+    $('pill').classList.toggle('busy', !idle);
+    $('boardCard').classList.toggle('dim', game.phase === 'pushing'); // 推板運作時數獨輕微變暗（仍可操作）
+    setT($('msg'), msg);
+    setT($('boardMessage'), boardMessage);
+    setT($('turn'), game.turn.fell || game.turnDone ? '+' + game.turn.score + ' 分' : '');
+    renderer.sel.port = port;
+    renderer.sel.x = aimX;
+    renderer.sel.active = aiming;
+    renderer.sel.type = selType;
+  }
+
+  // ---------- 主迴圈：固定步長累加 ----------
+  let last = performance.now();
+  let acc = 0;
+  let lastCheckpoint = game.sim.frame;
+  function frame(t) {
+    let dt = (t - last) / 1000;
+    last = t;
+    if (dt > 0.1) dt = 0.1;
+    acc += dt;
+    const currentPhase = game.phase;
+    const droppedCount = game.stats.fallen;
+    let n = 0;
+    while (acc >= CFG.step && n < 6) {
+      game.tick();
+      acc -= CFG.step;
+      n++;
+    }
+    if (n === 6) acc = 0;
+    if (game.phase !== currentPhase || game.stats.fallen !== droppedCount
+      || (!game.canDrop() && game.sim.frame - lastCheckpoint >= 30)) {
+      saveProgress();
+      lastCheckpoint = game.sim.frame;
+    }
+    renderer.draw(dt);
+    updateUI();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+
+</script>
+</body>
+</html>
